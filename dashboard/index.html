@@ -1297,7 +1297,7 @@ function kpisPainel(k, reator, bombeiro) {  // 20/11: indicadores com seta (kpis
   if (!el) return;
   if (!k || !k.itens) { el.innerHTML = '<div class="text-secondary">Indicadores ainda não calculados.</div>'; return; }
   const fmt = (v, u) => v === null || v === undefined ? "–" : (Number.isInteger(v) ? num(v) : String(v).replace(".", ",")) + (u === "%" ? "%" : u === "h" ? " h" : "");
-  const GRUPOS = {resultado: "Resultado", "relação": "Relação", "operação": "Operação"};
+  const GRUPOS = {alcance: "Alcance", resultado: "Resultado", "relação": "Relação", "operação": "Operação"};  // 29/11: alcance (quem viu) à parte
   let altos = 0, baixos = 0;
   el.innerHTML = Object.entries(GRUPOS).map(([g, rot]) => {
     const itens = k.itens.filter(i => i.grupo === g);
