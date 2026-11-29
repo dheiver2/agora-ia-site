@@ -1207,7 +1207,9 @@ async function comercialCarregar() {
   const f = d.funil, c = f.conversao || {};
   document.getElementById("c-funil").innerHTML = `<div class="mb-2"><b>${f.pessoas_que_conversaram}</b> pessoas conversaram com você</div>` +
     COM.estados.map(e => `<div class="d-flex justify-content-between border-bottom py-1"><span>${e}</span><b>${f.por_estado[e] || 0}</b></div>`).join("") +
-    `<div class="small text-secondary mt-2">${Object.entries(c).map(([k, v]) => `${k}: ${v === null ? "–" : v + "%"}`).join(" · ")}</div>`;
+    `<div class="small text-secondary mt-2">${Object.entries(c).map(([k, v]) => `${k}: ${v === null ? "–" : v + "%"}`).join(" · ")}</div>` +
+    (f.no_periodo ? `<div class="small mt-1">Em ${f.dias} dias: <b>${f.no_periodo.reunioes}</b> reuniões, <b>${f.no_periodo.propostas}</b> propostas, <b>${f.no_periodo.fechados}</b> fechados` +
+      (f.conversas_por_reuniao ? ` · ${f.conversas_por_reuniao} conversas por reunião` : "") + `</div>` : "");
   const a = d.auditoria || {}, cal = a.calibracao || {};
   document.getElementById("c-auditoria").innerHTML = (a.alertas && a.alertas.length ? `<ul class="mb-2 ps-3">${a.alertas.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : '<div class="mb-2 text-secondary">Sem alertas.</div>') +
     (cal.ece !== undefined && cal.ece !== null ? `<div>Calibração do juiz: erro médio de <b>${cal.ece}</b> pontos em ${cal.amostra} comentários (Brier ${cal.brier}).</div>` : "") +
@@ -1589,7 +1591,7 @@ const EVENTO = {posts_achados: "achou posts", posts_aprovados: "aprovou posts", 
   lead: "achou um lead", achadas: "achou oportunidades", rede_pausada: "pausou a rede", painel_publicado: "publicou o painel", relatorio_semanal: "enviou o relatório",
   atuou: "atuou", entrou: "pôs na sua fila", resolvido: "você resolveu", levou_ao_dono: "levou a conversa até você", montado: "montou o dossiê",
   hora_de_abordar: "avisou a hora de abordar", lembrete: "lembrou de retomar", calculado: "calculou o funil", morno: "marcou como morno",
-  abordado: "marcou abordado", conversa: "marcou em conversa", proposta: "marcou proposta", fechado: "marcou fechado", perdido: "marcou perdido",
+  abordado: "marcou abordado", conversa: "marcou em conversa", reuniao: "marcou reunião", proposta: "marcou proposta", fechado: "marcou fechado", perdido: "marcou perdido",
   auditou: "auditou", calibrou: "calibrou o juiz", bloqueou: "barrou o painel público", liberou: "liberou o painel público", mediu: "mediu",
   reserva_ativa: "ligou o modelo reserva", router_voltou: "voltou ao router", fila_parada: "achou a fila parada", alcance_caindo: "freou por alcance"};
 let gMapa = null;
