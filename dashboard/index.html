@@ -165,6 +165,7 @@
               <li class="nav-item"><a class="nav-link" href="#" data-pg="resultados" role="tab">Resultados</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="itens" role="tab">Itens <span class="badge bg-secondary-lt ms-1" id="pg-itens-n"></span></a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="enxame" role="tab">Enxame <span class="badge bg-secondary-lt ms-1" id="pg-enxame-n"></span></a></li>
+              <li class="nav-item"><a class="nav-link" href="#" data-pg="experimentos" role="tab">Experimentos <span class="badge bg-secondary-lt ms-1" id="pg-exp-n"></span></a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="sobre" role="tab">Como funciona</a></li>
               <li class="nav-item d-none" id="pg-pautas-item"><a class="nav-link" href="#" data-pg="pautas" role="tab">Pautas</a></li>
             </ul>
@@ -465,6 +466,27 @@
             <div class="card-body small" id="en-apoio"></div>
           </div></div>
           <div class="col-12"><div class="card">
+            <div class="card-header"><h3 class="card-title">Testes A/B do Experimentador</h3>
+              <div class="card-actions text-secondary small">uma alavanca por vez; A = com a instrução, B = controle; adota com p &lt; 0,10</div></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Teste</th><th class="text-end">A (n · engajou · respostas)</th>
+              <th class="text-end">B (n · engajou · respostas)</th><th class="text-end">p</th><th>Resultado</th><th>Quando</th></tr></thead><tbody id="ex-ab"></tbody></table></div>
+            <div class="card-footer text-secondary small" id="ex-ab-pe"></div>
+          </div></div>
+          <div class="col-12"><div class="card">
+            <div class="card-header"><h3 class="card-title">O que cada rede aprendeu</h3>
+              <div class="card-actions text-secondary small">recalculado a cada 3 dias; desfeito sozinho se a taxa de resposta cair abaixo de 80% da de antes</div></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th>Tamanho do comentário</th><th>Pergunta no fim</th>
+              <th>Horário (blocos de 3 h)</th><th>Rampa</th></tr></thead><tbody id="ex-redes"></tbody></table></div>
+          </div></div>
+          <div class="col-lg-6"><div class="card">
+            <div class="card-header"><h3 class="card-title">Modelo de chance de resposta</h3></div>
+            <div class="card-body small" id="ex-modelo"></div>
+          </div></div>
+          <div class="col-lg-6"><div class="card">
+            <div class="card-header"><h3 class="card-title">Mudanças dos agentes de aprendizado</h3></div>
+            <div class="card-body small" id="ex-hist" style="max-height:340px;overflow:auto"></div>
+          </div></div>
+          <div class="col-12"><div class="card">
             <div class="card-header"><h3 class="card-title">Previsão até <span id="pv-data">09/12</span></h3>
               <div class="card-actions text-secondary small" id="pv-sub">se o ritmo dos últimos 7 dias continuar</div></div>
             <div class="card-table table-responsive">
@@ -753,8 +775,8 @@ const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-l
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
-  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
-const ROTULOS = {comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
+  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-ab", "ex-redes", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
+const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
   const linha = document.querySelector(".row-cards");
@@ -1614,6 +1636,40 @@ function mapaMundi() {  // desenha só com a aba visível (escondido, o mapa fic
   setTimeout(() => { try { gMapa.updateSize(); } catch (e) {} }, 150);  // ajusta ao tamanho do cartão depois de aparecer
 }
 addEventListener("resize", () => { if (gMapa && pg === "enxame") try { gMapa.updateSize(); } catch (e) {} });
+function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON vai para a página pública)
+  if (!x) return;
+  const dia = t => t ? new Date(t * 1000).toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}) : "–";
+  const br = b => b ? `${b.n} · ${b.engajou} · ${b.respostas ?? "–"}` : "–";
+  const ab = x.ab || {}, at = ab.ativo || {};
+  const linhas = [...(at.ativo ? [{nome: at.ativo, A: at.A, B: at.B, p: at.p, resultado: "em teste"}] : []), ...(ab.historico || [])];
+  document.getElementById("pg-exp-n").textContent = linhas.length || "";
+  const cor = {adotado: "green", descartado: "secondary", "em teste": "blue"};
+  document.getElementById("ex-ab").innerHTML = linhas.map(l => `<tr><td>${esc(l.nome)}</td><td class="text-end">${br(l.A)}</td><td class="text-end">${br(l.B)}</td>
+    <td class="text-end">${l.p ?? "–"}</td><td><span class="badge bg-${cor[l.resultado] || "secondary"}-lt">${esc(l.resultado)}</span></td><td>${dia(l.quando)}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="text-secondary">sem testes ainda</td></tr>`;
+  const ht = x.hora_teste || {};
+  document.getElementById("ex-ab-pe").innerHTML = `Adotados: ${(ab.adotados || []).map(a => "“" + esc(a) + "”").join(" · ") || "nenhum"}.` +
+    (ht.A ? ` Teste de horário do LinkedIn — hora boa: ${ht.A.n} comentários, mediana ${ht.A.views_mediana ?? "–"} views; controle: ${ht.B.n}, mediana ${ht.B.views_mediana ?? "–"}.` : "");
+  const fx = (s, v) => s.bloqueado ? `<span class="text-secondary" title="${esc(s.desfeito || "")}">desfeito (14 dias na regra fixa)</span>` : v;
+  const rp = x.rampa || {};
+  document.getElementById("ex-redes").innerHTML = (x.aprendido || []).map(r => {
+    const t = r.tamanho || {}, p = r.pergunta || {}, h = r.horario || {}, ra = rp[r.rede] || {};
+    const tam = t.faixa ? `${t.faixa[0]}–${t.faixa[1]} car. <span class="text-secondary">(${t.taxa}% contra ${t.outros}%, ${t.n} medidos)</span>` : `<span class="text-secondary">regra fixa</span>`;
+    const per = p.modo && p.modo !== "neutro" ? `${p.modo} <span class="text-secondary">(com ${(p.com || [])[0]}% em ${(p.com || [])[1]}, sem ${(p.sem || [])[0]}% em ${(p.sem || [])[1]})</span>` : `<span class="text-secondary">neutro</span>`;
+    const blocos = (h.boas || []).length ? [...new Set(h.boas.map(v => Math.floor(v / 3)))].map(b => `${String(3 * b).padStart(2, "0")}–${String(3 * b + 3).padStart(2, "0")}h`).join(", ") : "";
+    const hor = h.media !== undefined ? `melhores: ${blocos || "nenhum acima da média"}<br><span class="text-secondary">abaixo da média (${h.media}%): ${(h.fracas || []).join(", ") || "nenhum"}</span>` : `<span class="text-secondary">sem amostra</span>`;
+    const ram = ra.base !== undefined ? `degrau ${ra.i ?? 0}${ra.base !== null ? ` · base ${Math.round(100 * ra.base)}% (${ra.n_base})` : ""}` : "–";
+    return `<tr><td>${esc(r.rede)}</td><td>${fx(t, tam)}</td><td>${fx(p, per)}</td><td>${fx(h, hor)}</td><td>${ram}</td></tr>`;
+  }).join("");
+  const m = x.modelo;
+  const pe = l => l.map(([k, v]) => `<span class="badge bg-${v >= 0 ? "green" : "red"}-lt me-1 mb-1">${esc(k)} ${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>`).join("");
+  document.getElementById("ex-modelo").innerHTML = m ? `Regressão logística sobre ${num(m.n)} comentários medidos (média de resposta ${Math.round(100 * m.media)}%), retreinada a cada 6 h.
+    <div class="mt-2"><b>Sobe a chance:</b><br>${pe(m.sobe)}</div><div class="mt-2"><b>Desce a chance:</b><br>${pe(m.desce)}</div>` : "sem amostra";
+  const po = x.post || {};
+  const posts = [...Object.entries(po.tamanho || {}).map(([r, v]) => `${r}: tamanho do post — ${v.porque}`), ...Object.entries(po.horario || {}).map(([r, v]) => `${r}: hora do post — ${v.porque}`)];
+  document.getElementById("ex-hist").innerHTML = (posts.length ? `<div class="mb-2"><b>Posts próprios:</b> ${posts.map(esc).join(" · ")}</div>` : `<div class="mb-2 text-secondary">Posts próprios: aprendendo (precisa de 12 posts medidos com 48 h)</div>`) +
+    ((x.historico || []).map(h => `<div class="border-bottom py-1"><span class="text-secondary">${dia(h.quando)}</span> <b>${esc(h.agente)}</b> · ${esc(h.rede)} · ${esc(h.tipo)} — ${esc(h.porque || h.motivo || "")}</div>`).join("") || "sem mudanças ainda");
+}
 function enxame(x) {
   if (!x) return;
   boletim(x.boletim);
@@ -1809,7 +1865,7 @@ function aplicar() {
   const comparar = F.p < 90 && filtrados(1, false).length > 0;  // sem dado no período anterior a seta só repetiria o total
   kpis(filtrados(0), comparar ? filtrados(1) : [], filtrados(0, false), comparar ? filtrados(1, false) : [], comparar);
   graficoDia(filtrados(0)); graficoHora(filtrados(0));
-  limites(dados.limites || {}); indicadores(dados.indicadores); tendencias(dados.tendencias); enxame(dados.enxame); seguidores(dados.seguidores || []); metas(dados.seguidores || [], filtrados(0, false)); previsao(); seguindo(dados.seguindo, dados.seguidores || []); autoria(dados.autoria); placar(dados.placar); kpisPainel(dados.kpis, (dados.indicadores || {}).reator, (dados.indicadores || {}).bombeiro); caixaDM(dados.dm); engajamento(dados.seguidores || []); alvos(filtrados(0, false)); grupo(); tabela();
+  limites(dados.limites || {}); indicadores(dados.indicadores); tendencias(dados.tendencias); enxame(dados.enxame); seguidores(dados.seguidores || []); metas(dados.seguidores || [], filtrados(0, false)); previsao(); seguindo(dados.seguindo, dados.seguidores || []); autoria(dados.autoria); placar(dados.placar); kpisPainel(dados.kpis, (dados.indicadores || {}).reator, (dados.indicadores || {}).bombeiro); caixaDM(dados.dm); experimentosPainel(dados.experimentos); engajamento(dados.seguidores || []); alvos(filtrados(0, false)); grupo(); tabela();
 }
 async function carregar() {
   try {
