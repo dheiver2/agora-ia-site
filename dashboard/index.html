@@ -484,6 +484,12 @@
             <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Tarefa</th><th class="text-end">Hoje</th>
               <th>De onde veio</th><th class="text-end">Amostra</th><th class="text-end">Partida</th></tr></thead><tbody id="ex-relogio"></tbody></table></div>
           </div></div>
+          <div class="col-12"><div class="card">
+            <div class="card-header"><h3 class="card-title">Calibragem: números que eram fixos e agora são aprendidos</h3>
+              <div class="card-actions text-secondary small">recalculado a cada 3 dias; "partida" é o valor antigo do .env, usado só sem dado</div></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>O quê</th><th class="text-end">Agora</th>
+              <th class="text-end">Partida</th><th>De onde veio</th><th class="text-end">Amostra</th></tr></thead><tbody id="ex-calib"></tbody></table></div>
+          </div></div>
           <div class="col-lg-6"><div class="card">
             <div class="card-header"><h3 class="card-title">Modelo de chance de resposta</h3></div>
             <div class="card-body small" id="ex-modelo"></div>
@@ -781,7 +787,7 @@ const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-l
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
-  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-ab", "ex-redes", "ex-relogio", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
+  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
 const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
@@ -1676,6 +1682,16 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     `<tr><td>${esc(NOMES[k] || (k.startsWith("post:") ? "Post próprio · " + k.slice(5) : k))}</td><td class="text-end"><b>${esc(v.hora)}</b></td>
      <td class="${v.n ? "" : "text-secondary"}">${esc(v.fonte)}</td><td class="text-end">${v.n || "–"}</td><td class="text-end text-secondary">${esc(v.partida)}</td></tr>`).join("")
     || `<tr><td colspan="5" class="text-secondary">sem decisão ainda</td></tr>`;
+  const DS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+  const CN = k => ({cota_dm: "DM por dia", cota_repost: "Repost por dia", cota_retribuir: "Curtir de volta por dia", nota_repost: "Nota mínima do repost",
+    pilar_oferta: "Oferta: 1 a cada N posts", pilar_quem_sou: "Quem sou: 1 a cada N posts", circulo_min: "Círculo: seguidores mínimos",
+    circulo_max: "Círculo: seguidores máximos", dia_newsletter: "Dia da newsletter", dia_notas: "Dia das notas", dia_relatorio: "Dia do relatório",
+    dia_pauta: "Dia da pauta"}[k] || (k.startsWith("nota_") ? "Nota mínima · " + k.slice(5) : k.startsWith("dias_") ? "Dias do post · " + k.slice(5) : k));
+  const CV = (k, v) => v === null || v === undefined ? "–" : k.startsWith("dias_") ? v.map(d => DS[d]).join(", ") : k.startsWith("dia_") ? DS[v] : num(v);
+  document.getElementById("ex-calib").innerHTML = (((x.calibragem || {}).valores) || []).map(v => `<tr><td>${esc(CN(v.chave))}</td>
+    <td class="text-end"><b>${esc(CV(v.chave, v.valor))}</b></td><td class="text-end text-secondary">${esc(CV(v.chave, v.partida))}</td>
+    <td class="${v.n ? "" : "text-secondary"}">${esc(v.fonte)}</td><td class="text-end">${v.n || "–"}</td></tr>`).join("")
+    || `<tr><td colspan="5" class="text-secondary">sem calibragem ainda</td></tr>`;
   const m = x.modelo;
   const pe = l => l.map(([k, v]) => `<span class="badge bg-${v >= 0 ? "green" : "red"}-lt me-1 mb-1">${esc(k)} ${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>`).join("");
   document.getElementById("ex-modelo").innerHTML = m ? `Regressão logística sobre ${num(m.n)} comentários medidos (média de resposta ${Math.round(100 * m.media)}%), retreinada a cada 6 h.
