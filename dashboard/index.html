@@ -479,6 +479,14 @@
               <th>Horário (blocos de 3 h)</th><th>Rampa</th></tr></thead><tbody id="ex-redes"></tbody></table></div>
           </div></div>
           <div class="col-12"><div class="card">
+            <div class="card-header"><h3 class="card-title">Grupo de controle: quanto o agente rende de verdade</h3>
+              <div class="card-actions text-secondary small">1 dia sorteado por semana em cada rede sem ação em perfis alheios; ganho de seguidores do dia, controle × normal</div></div>
+            <div class="card-body small" id="ex-controle-pe"></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th>Controle nesta semana</th>
+              <th class="text-end">Dias controle</th><th class="text-end">Ganho/dia controle</th><th class="text-end">Dias normais</th><th class="text-end">Ganho/dia normal</th>
+              <th class="text-end">Efeito do agente</th></tr></thead><tbody id="ex-controle"></tbody></table></div>
+          </div></div>
+          <div class="col-12"><div class="card">
             <div class="card-header"><h3 class="card-title">Relógio cognitivo: a hora de cada tarefa hoje</h3>
               <div class="card-actions text-secondary small">nenhuma hora fixa: cada uma vem de dado; "partida" só enquanto não há dado</div></div>
             <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Tarefa</th><th class="text-end">Hoje</th>
@@ -787,7 +795,7 @@ const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-l
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
-  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
+  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
 const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
@@ -1692,6 +1700,18 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     <td class="text-end"><b>${esc(CV(v.chave, v.valor))}</b></td><td class="text-end text-secondary">${esc(CV(v.chave, v.partida))}</td>
     <td class="${v.n ? "" : "text-secondary"}">${esc(v.fonte)}</td><td class="text-end">${v.n || "–"}</td></tr>`).join("")
     || `<tr><td colspan="5" class="text-secondary">sem calibragem ainda</td></tr>`;
+  const ct = x.controle || {};  // 01/12: dias de controle (controle.py)
+  const sg = v => v === null || v === undefined ? "–" : (v > 0 ? "+" : "") + v.toLocaleString("pt-BR");
+  const dd = d => d.slice(8, 10) + "/" + d.slice(5, 7);
+  document.getElementById("ex-controle-pe").innerHTML = !ct.desde ? "sem dados ainda" :
+    `Desde ${dd(ct.desde)}${ct.ligado ? "" : " (desligado agora)"}. Hoje sem ação: <b>${(ct.hoje || []).join(", ") || "nenhuma rede"}</b>. ` +
+    (ct.efeito_total === null || ct.efeito_total === undefined ? "Efeito ainda sem medida: precisa de dia de controle e dia normal completos na mesma rede." :
+      `Efeito somado: <b>${sg(ct.efeito_total)} seguidores por dia</b>${ct.erro_total ? ` (± ${ct.erro_total} de erro padrão; ${ct.sinal ? "sinal claro" : "ainda dentro do ruído"})` : ""} em ${ct.redes_medidas} redes.`);
+  document.getElementById("ex-controle").innerHTML = (ct.redes || []).map(r => `<tr><td>${esc(r.rede)}</td>
+    <td class="text-secondary">${((ct.semana || {})[r.rede] || []).map(dd).join(", ")}</td><td class="text-end">${r.dias_controle}</td>
+    <td class="text-end">${sg(r.ganho_controle)}</td><td class="text-end">${r.dias_normais}</td><td class="text-end">${sg(r.ganho_normal)}</td>
+    <td class="text-end"><b>${sg(r.efeito)}</b>${r.erro ? ` <span class="text-secondary">± ${r.erro}</span>` : ""}</td></tr>`).join("")
+    || `<tr><td colspan="7" class="text-secondary">sem dados ainda</td></tr>`;
   const m = x.modelo;
   const pe = l => l.map(([k, v]) => `<span class="badge bg-${v >= 0 ? "green" : "red"}-lt me-1 mb-1">${esc(k)} ${v >= 0 ? "+" : ""}${v.toFixed(2)}</span>`).join("");
   document.getElementById("ex-modelo").innerHTML = m ? `Regressão logística sobre ${num(m.n)} comentários medidos (média de resposta ${Math.round(100 * m.media)}%), retreinada a cada 6 h.
