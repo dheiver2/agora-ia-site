@@ -479,6 +479,14 @@
               <th>Horário (blocos de 3 h)</th><th>Rampa</th></tr></thead><tbody id="ex-redes"></tbody></table></div>
           </div></div>
           <div class="col-12"><div class="card">
+            <div class="card-header"><h3 class="card-title">Esforço por rede: o volume vai para onde respondem</h3>
+              <div class="card-actions text-secondary small">taxa de resposta de 30 dias, encolhida para a média; multiplica o teto do dia</div></div>
+            <div class="card-body small" id="ex-esforco-pe"></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th>
+              <th class="text-end">Medidos</th><th class="text-end">Com resposta</th><th class="text-end">Taxa (encolhida)</th><th class="text-end">Multiplicador do teto</th></tr></thead>
+              <tbody id="ex-esforco"></tbody></table></div>
+          </div></div>
+          <div class="col-12"><div class="card">
             <div class="card-header"><h3 class="card-title">Grupo de controle: quanto o agente rende de verdade</h3>
               <div class="card-actions text-secondary small">1 dia sorteado por semana em cada rede sem ação em perfis alheios; ganho de seguidores do dia, controle × normal</div></div>
             <div class="card-body small" id="ex-controle-pe"></div>
@@ -795,7 +803,7 @@ const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-l
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
-  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
+  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
 const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
@@ -1700,6 +1708,13 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     <td class="text-end"><b>${esc(CV(v.chave, v.valor))}</b></td><td class="text-end text-secondary">${esc(CV(v.chave, v.partida))}</td>
     <td class="${v.n ? "" : "text-secondary"}">${esc(v.fonte)}</td><td class="text-end">${v.n || "–"}</td></tr>`).join("")
     || `<tr><td colspan="5" class="text-secondary">sem calibragem ainda</td></tr>`;
+  const ef = x.esforco || {};  // 02/12: esforço por rede (esforco.py)
+  document.getElementById("ex-esforco-pe").innerHTML = !ef.desde ? "sem dados ainda" :
+    `${ef.ligado ? "Ligado" : `Desligado até ${ef.desde.slice(8, 10)}/${ef.desde.slice(5, 7)}`}. Média geral de resposta: <b>${ef.media === null || ef.media === undefined ? "–" : (100 * ef.media).toFixed(1) + "%"}</b>.`;
+  document.getElementById("ex-esforco").innerHTML = (ef.redes || []).map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.medidos}</td>
+    <td class="text-end">${r.respostas}</td><td class="text-end">${(100 * r.taxa).toFixed(1)}%</td>
+    <td class="text-end"><b class="text-${r.mult > 1 ? "green" : r.mult < 1 ? "red" : "secondary"}">× ${r.mult.toLocaleString("pt-BR")}</b></td></tr>`).join("")
+    || `<tr><td colspan="5" class="text-secondary">sem dados ainda</td></tr>`;
   const ct = x.controle || {};  // 01/12: dias de controle (controle.py)
   const sg = v => v === null || v === undefined ? "–" : (v > 0 ? "+" : "") + v.toLocaleString("pt-BR");
   const dd = d => d.slice(8, 10) + "/" + d.slice(5, 7);
