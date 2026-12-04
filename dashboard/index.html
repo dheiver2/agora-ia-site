@@ -478,6 +478,22 @@
             <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th>Tamanho do comentário</th><th>Pergunta no fim</th>
               <th>Horário (blocos de 3 h)</th><th>Rampa</th></tr></thead><tbody id="ex-redes"></tbody></table></div>
           </div></div>
+          <div class="col-12 col-lg-4"><div class="card">
+            <div class="card-header"><h3 class="card-title">Grupo do WhatsApp</h3>
+              <div class="card-actions text-secondary small">só a comunidade; decide pelo momento do grupo</div></div>
+            <div class="card-body small" id="ex-whatsapp"></div>
+          </div></div>
+          <div class="col-12 col-lg-5"><div class="card">
+            <div class="card-header"><h3 class="card-title">Momento agora</h3>
+              <div class="card-actions text-secondary small">item vivo passa pela madrugada e pela hora fraca</div></div>
+            <div class="card-body small" id="ex-momento-pe"></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th class="text-end">Na fila</th>
+              <th class="text-end">Vivos</th><th class="text-end">Conversas vivas</th></tr></thead><tbody id="ex-momento"></tbody></table></div>
+          </div></div>
+          <div class="col-12 col-lg-3"><div class="card">
+            <div class="card-header"><h3 class="card-title">Cautela de bloqueio</h3></div>
+            <div class="card-body small" id="ex-cautela"></div>
+          </div></div>
           <div class="col-12 col-lg-7"><div class="card">
             <div class="card-header"><h3 class="card-title">O que gera seguidor</h3>
               <div class="card-actions text-secondary small">ganho diário explicado pelas ações do dia (correlação, 45 dias)</div></div>
@@ -824,7 +840,7 @@ const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-l
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
-  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
+  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-whatsapp", "ex-momento", "ex-cautela", "ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
 const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
@@ -1729,6 +1745,22 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     <td class="text-end"><b>${esc(CV(v.chave, v.valor))}</b></td><td class="text-end text-secondary">${esc(CV(v.chave, v.partida))}</td>
     <td class="${v.n ? "" : "text-secondary"}">${esc(v.fonte)}</td><td class="text-end">${v.n || "–"}</td></tr>`).join("")
     || `<tr><td colspan="5" class="text-secondary">sem calibragem ainda</td></tr>`;
+  const wa = x.whatsapp || {};  // 04/12: grupo do WhatsApp (whatsapp_grupo.py), só contagens
+  const hm = t => t ? new Date(t * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
+  document.getElementById("ex-whatsapp").innerHTML = !wa.grupo ? "sem dados ainda" :
+    `${wa.ligado ? "Ligado" : "Desligado"} em <b>${esc(wa.grupo)}</b>.<br>Mensagens hoje: <b>${wa.enviadas_hoje}</b> · em 3 dias: ${wa.enviadas_3d}` +
+    `<br>Conteúdo do dia: <b>${wa.conteudo_hoje ? "enviado" : "esperando o grupo conversar"}</b><br>Último envio: ${hm(wa.ultimo_envio)}` +
+    `<br>Mensagens lidas: ${wa.lidas} · perguntas técnicas na semana: ${wa.perguntas_semana}<br>Última pauta para post: ${hm(wa.pauta_em)}`;
+  const mo = x.momento || {};  // 04/12: decidir pelo momento (momento.py)
+  document.getElementById("ex-momento-pe").innerHTML = mo.ligado === undefined ? "sem dados ainda" :
+    `${mo.ligado ? "Ligado" : "Desligado"}: post com até ${mo.post_min} min e conversa com até ${mo.resposta_min} min saem na hora.`;
+  document.getElementById("ex-momento").innerHTML = (mo.redes || []).map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.pendentes}</td>
+    <td class="text-end"><b class="text-${r.vivos ? "green" : "secondary"}">${r.vivos}</b></td><td class="text-end">${r.conversas_vivas}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="text-secondary">fila vazia</td></tr>`;
+  const ca = x.cautela || {};  // 03/12: cautela depois de bloqueio (cautela.py)
+  const cr = Object.entries(ca);
+  document.getElementById("ex-cautela").innerHTML = !cr.length ? "Nenhum aviso de bloqueio. Todas as redes no volume normal." :
+    cr.map(([r, v]) => `<b>${esc(r)}</b>: ${v.avisos_14d} aviso(s) em 14 dias, último ${hm(v.ultimo)}${v.em_cautela ? " · <span class='text-red'>em volta gradual (50%)</span>" : ""}`).join("<br>");
   const sg = (x.seguidor || {}).redes || [];  // 04/12: o que gera seguidor (seguidor_acao.py)
   const num = v => `<span class="text-${v > 0 ? "green" : v < 0 ? "red" : "secondary"}">${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR")}</span>`;
   document.getElementById("ex-seguidor").innerHTML = sg.map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.dias}</td>
