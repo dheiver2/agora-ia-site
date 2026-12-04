@@ -478,6 +478,20 @@
             <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th>Tamanho do comentário</th><th>Pergunta no fim</th>
               <th>Horário (blocos de 3 h)</th><th>Rampa</th></tr></thead><tbody id="ex-redes"></tbody></table></div>
           </div></div>
+          <div class="col-12 col-lg-7"><div class="card">
+            <div class="card-header"><h3 class="card-title">O que gera seguidor</h3>
+              <div class="card-actions text-secondary small">ganho diário explicado pelas ações do dia (correlação, 45 dias)</div></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th class="text-end">Dias</th>
+              <th class="text-end">Média/dia</th><th class="text-end">Por 10 comentários</th><th class="text-end">Por post</th><th class="text-end">Por 10 respostas</th></tr></thead>
+              <tbody id="ex-seguidor"></tbody></table></div>
+          </div></div>
+          <div class="col-12 col-lg-5"><div class="card">
+            <div class="card-header"><h3 class="card-title">Juiz pelo resultado</h3>
+              <div class="card-actions text-secondary small">a nota só ordena a fila onde prevê resposta</div></div>
+            <div class="card-body small" id="ex-juiz-pe"></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Rede</th><th class="text-end">Medidos</th>
+              <th class="text-end">AUC</th><th class="text-end">Peso</th></tr></thead><tbody id="ex-juiz"></tbody></table></div>
+          </div></div>
           <div class="col-12"><div class="card">
             <div class="card-header"><h3 class="card-title">Alcance: brasileiros únicos</h3>
               <div class="card-actions text-secondary small">pessoas (não marcas) comentadas em português ou respondidas, uma vez por rede</div></div>
@@ -810,7 +824,7 @@ const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-l
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
-  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
+  resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
 const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
@@ -1715,6 +1729,18 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     <td class="text-end"><b>${esc(CV(v.chave, v.valor))}</b></td><td class="text-end text-secondary">${esc(CV(v.chave, v.partida))}</td>
     <td class="${v.n ? "" : "text-secondary"}">${esc(v.fonte)}</td><td class="text-end">${v.n || "–"}</td></tr>`).join("")
     || `<tr><td colspan="5" class="text-secondary">sem calibragem ainda</td></tr>`;
+  const sg = (x.seguidor || {}).redes || [];  // 04/12: o que gera seguidor (seguidor_acao.py)
+  const num = v => `<span class="text-${v > 0 ? "green" : v < 0 ? "red" : "secondary"}">${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR")}</span>`;
+  document.getElementById("ex-seguidor").innerHTML = sg.map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.dias}</td>
+    <td class="text-end">${r.media_dia.toLocaleString("pt-BR")}</td><td class="text-end">${num(r.por_10_comentarios)}</td>
+    <td class="text-end">${num(r.por_post)}</td><td class="text-end">${num(r.por_10_respostas)}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="text-secondary">sem dados ainda</td></tr>`;
+  const jz = x.juiz || {};  // 04/12: juiz pelo resultado (juiz_resultado.py)
+  document.getElementById("ex-juiz-pe").innerHTML = !jz.geral ? "sem dados ainda" :
+    `${jz.ligado ? "Ligado" : "Desligado"}. AUC geral da nota do Juiz: <b>${jz.geral.auc ?? "–"}</b> em ${jz.geral.n} comentários medidos (0,5 = sorte).`;
+  document.getElementById("ex-juiz").innerHTML = (jz.redes || []).map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.n}</td>
+    <td class="text-end">${r.auc ?? "–"}</td><td class="text-end">${r.peso.toLocaleString("pt-BR")}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="text-secondary">sem dados ainda</td></tr>`;
   const al = x.alcance || {};  // 03/12: meta de alcance (alcance.py)
   document.getElementById("ex-alcance-pe").innerHTML = !al.meta ? "sem dados ainda" :
     `<b>${al.total.toLocaleString("pt-BR")} de ${al.meta.toLocaleString("pt-BR")}</b> brasileiros únicos desde ${al.desde.slice(8, 10)}/${al.desde.slice(5, 7)} ` +
