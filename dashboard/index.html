@@ -1754,7 +1754,10 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
   document.getElementById("ex-whatsapp").innerHTML = wa.ligado === undefined ? "sem dados ainda" :
     `${wa.ligado ? "Ligado" : "Desligado"}${wa.grupo ? ` em <b>${esc(wa.grupo)}</b>` : " no grupo da comunidade"}.<br>Mensagens hoje: <b>${wa.enviadas_hoje}</b> · em 3 dias: ${wa.enviadas_3d}` +
     `<br>Conteúdo do dia: <b>${wa.conteudo_hoje ? "enviado" : "esperando o grupo conversar"}</b><br>Último envio: ${hm(wa.ultimo_envio)}` +
-    `<br>Mensagens lidas: ${wa.lidas} · perguntas técnicas na semana: ${wa.perguntas_semana}<br>Decisões em 24 h: ${(wa.decisoes_24h||{}).respondeu||0} respondidas · ${(wa.decisoes_24h||{}).pulou||0} puladas (motivo no log) · ${(wa.decisoes_24h||{}).lead||0} possíveis clientes avisados a você<br>Última pauta para post: ${hm(wa.pauta_em)}`;
+    `<br>Mensagens lidas: ${wa.lidas} · perguntas técnicas na semana: ${wa.perguntas_semana}<br>Decisões em 24 h: ${(wa.decisoes_24h||{}).respondeu||0} respondidas · ${(wa.decisoes_24h||{}).pulou||0} puladas (motivo no log) · ${(wa.decisoes_24h||{}).lead||0} possíveis clientes avisados a você<br>Última pauta para post: ${hm(wa.pauta_em)}` +
+    (wa.leads ? `<div class="mt-2"><b>💼 Possíveis clientes no grupo (7 dias)</b>` + (wa.leads.length ? wa.leads.map(l =>
+      `<div class="border-start border-warning border-3 ps-2 my-1"><span class="text-secondary">${hm(l.t)}</span> ${esc(l.texto)}</div>`).join("")
+      : `<div class="text-secondary">nenhum ainda</div>`) + `<div class="text-secondary small">A abordagem é sua: o agente não responde nem vende.</div></div>` : "");
   const mo = x.momento || {};  // 04/12: decidir pelo momento (momento.py)
   document.getElementById("ex-momento-pe").innerHTML = mo.ligado === undefined ? "sem dados ainda" :
     `${mo.ligado ? "Ligado" : "Desligado"}: post com até ${mo.post_min} min e conversa com até ${mo.resposta_min} min saem na hora.`;
