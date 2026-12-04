@@ -686,10 +686,13 @@
             <div class="card-header"><h3 class="card-title">Proteções</h3></div>
             <div class="card-body"><ul class="sobre-lista">
               <li><b>Cadência por rede</b>: o intervalo entre envios varia como o de uma pessoa, a rede descansa depois de uma sequência e desacelera sozinha a qualquer sinal de penalização (falha ao publicar, perda de seguidores, comentário que some).</li>
-              <li><b>Oportunidade, não cota</b>: não há teto por dia. Cada comentário sai quando a oportunidade vale: nota do post, retorno da rede, post novo e relação com o autor. O que segura é o ritmo (intervalo entre envios) e o Guardião. De madrugada só publicam as redes de público internacional.</li>
+              <li><b>Teto aprendido por rede</b>: o volume do dia de cada rede é aprendido do retorno dela e, a partir de 10/12, segue a taxa de resposta medida (esforço por rede). Rede que responde mais recebe mais.</li>
+              <li><b>Decidir pelo momento</b>: conversa de quem escreveu há até 90 min e post com até 2 h saem na hora, mesmo de madrugada ou em hora fraca. O resto segue a janela e o horário aprendido.</li>
+              <li><b>Só Brasil, só pessoas</b>: comenta em português, em posts de pessoas (não de marcas ou veículos), com prioridade para decisores e para posts recém-publicados deles.</li>
               <li><b>1 comentário por post</b> e 1 por perfil por dia.</li>
               <li><b>Guarda de seguidores</b>: se uma rede perde seguidores, freia nela por 72 h.</li>
-              <li><b>Aviso da rede</b> (limite, bloqueio, captcha): pausa a rede, não insiste.</li>
+              <li><b>Aviso da rede</b> (limite, bloqueio, captcha): pausa a rede e não insiste. A pausa dobra a cada reincidência em 14 dias (48 h, 96 h, 8 dias), o volume recua um degrau e a rede volta com metade do teto por 7 dias.</li>
+              <li><b>Grupo do WhatsApp</b>: o agente só lê e só escreve no grupo da comunidade, conferindo o nome antes de cada envio; nunca abre outra conversa. Responde perguntas técnicas sem boa resposta e manda 1 conteúdo por dia quando o grupo está conversando.</li>
               <li><b>Ensaio diário</b> às 06h30: confere login e o passo a passo em cada rede, sem enviar; falhou, pausa e avisa.</li>
               <li><b>Marcação certa</b>: o @ só sai se o nome bater exatamente; nunca marca outra pessoa.</li>
               <li><b>Contas reais</b>, nunca falsas; nenhuma senha digitada pelo agente.</li>
@@ -707,6 +710,7 @@
               <li><b>Seguindo</b>: o agente segue poucos perfis por dia, escolhidos (quem reagiu, círculo, referências, autor comentado); nunca em ciclos de seguir e desseguir.</li>
               <li><b>Autoridade</b>: resultados que você mediu nos repositórios públicos viram post em cada rede (série "Medido em bancada", com a sua marca pessoal); notícia relevante de IA ganha sua leitura em até 2 h; a newsletter "Notas de Bancada" sai toda sexta e o README do GitHub se atualiza sozinho. Todo número tem de estar no resultado medido ou na notícia.</li>
               <li><b>Freio</b> e <b>pausada</b> no limite: a rede está em descanso.</li>
+              <li><b>Experimentos</b>: <i>Alcance</i> conta brasileiros únicos (meta de 1.000 até 31/12); <i>O que gera seguidor</i> relaciona o ganho diário às ações do dia (correlação); <i>Juiz pelo resultado</i> mostra se a nota do Juiz prevê resposta (AUC 0,5 = sorte; abaixo de 0,65 ela pesa menos na fila); <i>Momento agora</i> mostra itens vivos na fila.</li>
             </ul></div>
           </div></div>
           <div class="col-md-6 col-lg-3"><div class="card" id="s-tecnica">
@@ -1747,8 +1751,8 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     || `<tr><td colspan="5" class="text-secondary">sem calibragem ainda</td></tr>`;
   const wa = x.whatsapp || {};  // 04/12: grupo do WhatsApp (whatsapp_grupo.py), só contagens
   const hm = t => t ? new Date(t * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "–";
-  document.getElementById("ex-whatsapp").innerHTML = !wa.grupo ? "sem dados ainda" :
-    `${wa.ligado ? "Ligado" : "Desligado"} em <b>${esc(wa.grupo)}</b>.<br>Mensagens hoje: <b>${wa.enviadas_hoje}</b> · em 3 dias: ${wa.enviadas_3d}` +
+  document.getElementById("ex-whatsapp").innerHTML = wa.ligado === undefined ? "sem dados ainda" :
+    `${wa.ligado ? "Ligado" : "Desligado"}${wa.grupo ? ` em <b>${esc(wa.grupo)}</b>` : " no grupo da comunidade"}.<br>Mensagens hoje: <b>${wa.enviadas_hoje}</b> · em 3 dias: ${wa.enviadas_3d}` +
     `<br>Conteúdo do dia: <b>${wa.conteudo_hoje ? "enviado" : "esperando o grupo conversar"}</b><br>Último envio: ${hm(wa.ultimo_envio)}` +
     `<br>Mensagens lidas: ${wa.lidas} · perguntas técnicas na semana: ${wa.perguntas_semana}<br>Última pauta para post: ${hm(wa.pauta_em)}`;
   const mo = x.momento || {};  // 04/12: decidir pelo momento (momento.py)
@@ -1761,11 +1765,11 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
   const cr = Object.entries(ca);
   document.getElementById("ex-cautela").innerHTML = !cr.length ? "Nenhum aviso de bloqueio. Todas as redes no volume normal." :
     cr.map(([r, v]) => `<b>${esc(r)}</b>: ${v.avisos_14d} aviso(s) em 14 dias, último ${hm(v.ultimo)}${v.em_cautela ? " · <span class='text-red'>em volta gradual (50%)</span>" : ""}`).join("<br>");
-  const sg = (x.seguidor || {}).redes || [];  // 04/12: o que gera seguidor (seguidor_acao.py)
-  const num = v => `<span class="text-${v > 0 ? "green" : v < 0 ? "red" : "secondary"}">${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR")}</span>`;
-  document.getElementById("ex-seguidor").innerHTML = sg.map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.dias}</td>
-    <td class="text-end">${r.media_dia.toLocaleString("pt-BR")}</td><td class="text-end">${num(r.por_10_comentarios)}</td>
-    <td class="text-end">${num(r.por_post)}</td><td class="text-end">${num(r.por_10_respostas)}</td></tr>`).join("")
+  const segRedes = (x.seguidor || {}).redes || [];  // 04/12: o que gera seguidor (seguidor_acao.py)
+  const sinal = v => `<span class="text-${v > 0 ? "green" : v < 0 ? "red" : "secondary"}">${v > 0 ? "+" : ""}${v.toLocaleString("pt-BR")}</span>`;
+  document.getElementById("ex-seguidor").innerHTML = segRedes.map(r => `<tr><td>${esc(r.rede)}</td><td class="text-end">${r.dias}</td>
+    <td class="text-end">${r.media_dia.toLocaleString("pt-BR")}</td><td class="text-end">${sinal(r.por_10_comentarios)}</td>
+    <td class="text-end">${sinal(r.por_post)}</td><td class="text-end">${sinal(r.por_10_respostas)}</td></tr>`).join("")
     || `<tr><td colspan="6" class="text-secondary">sem dados ainda</td></tr>`;
   const jz = x.juiz || {};  // 04/12: juiz pelo resultado (juiz_resultado.py)
   document.getElementById("ex-juiz-pe").innerHTML = !jz.geral ? "sem dados ainda" :
@@ -2018,7 +2022,7 @@ async function carregar() {
   else al.classList.add("d-none");
   j.className = "badge " + (PUBLICO ? "bg-secondary-lt" : dados.na_janela ? "bg-green-lt" : "bg-secondary-lt");
   j.title = dados.modo24 ? "De madrugada só publicam as redes de público internacional: " + (dados.redes_noite || []).map(nome).join(", ") : "";
-  j.textContent = PUBLICO ? (dados.modo24 ? `24 h · redes do Brasil das ${dados.janela[0].slice(0, 2)}h às ${dados.janela[1].slice(0, 2)}h` : `Publica das ${dados.janela[0].slice(0, 2)}h às ${dados.janela[1].slice(0, 2)}h`) : (dados.na_janela ? "publicando" : "fora da janela") + ` · ${dados.janela[0]}–${dados.janela[1]}`;
+  j.textContent = PUBLICO ? (dados.modo24 ? `24 h · redes do Brasil das ${dados.janela[0].slice(0, 2)}h às ${dados.janela[1].slice(0, 2)}h` : `Publica das ${dados.janela[0].slice(0, 2)}h às ${dados.janela[1].slice(0, 2)}h`) : (dados.na_janela ? "publicando" : "fora da janela: só itens vivos") + ` · janela ${dados.janela[0]}–${dados.janela[1]} · momento ligado`;
   if (!PUBLICO && dados.llm && !dados.llm.ok) { j.className = "badge bg-red-lt"; j.textContent = "parado · LLM fora do ar"; }
   const t = new Date(PUBLICO ? dados.agora * 1000 : Date.now());
   document.getElementById("atualizado").textContent = "atualizado " + t.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}) + " às " + t.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
