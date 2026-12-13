@@ -157,6 +157,7 @@
               <li class="nav-item" id="pg-eventos-item"><a class="nav-link" href="#" data-pg="eventos" role="tab">Eventos <span class="badge bg-green-lt ms-1" id="pg-ev-n">ao vivo</span></a></li>
               <li class="nav-item" id="pg-comercial-item"><a class="nav-link" href="#" data-pg="comercial" role="tab">Comercial <span class="badge bg-orange-lt ms-1" id="pg-com-n"></span></a></li>
               <li class="nav-item" id="pg-perfis-item"><a class="nav-link" href="#" data-pg="perfis" role="tab">Perfis <span class="badge bg-purple-lt ms-1" id="pg-perfis-n"></span></a></li>
+              <li class="nav-item" id="pg-bni-item"><a class="nav-link" href="#" data-pg="bni" role="tab">BNI <span class="badge bg-red-lt ms-1" id="pg-bni-n"></span></a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="seguidores" role="tab">Seguidores</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="seguindo" role="tab">Seguindo</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="autoria" role="tab">Autoridade</a></li>
@@ -227,6 +228,15 @@
             <div class="card-actions text-secondary small">comentários (e reposts) nos posts de cada casa</div></div>
             <div class="card-body"><div id="p-ajuda" style="overflow-x:auto"></div></div></div></div>
           <div class="col-12"><div class="row row-cards" id="p-cartoes"></div></div>
+          <!-- 13/12: página BNI — seguir os colegas e comentar cada post novo com um porquê (/api/bni); só no painel do mini -->
+          <div class="col-12"><div class="row row-cards" id="b-kpis"></div></div>
+          <div class="col-12 col-xl-5"><div class="card"><div class="card-header"><h3 class="card-title">Colegas</h3>
+            <div class="card-actions"><input class="form-control form-control-sm" id="b-busca" placeholder="filtrar @ ou segmento" style="width:180px"></div></div>
+            <div class="table-responsive" style="max-height:70vh;overflow:auto"><table class="table table-sm table-vcenter"><thead><tr><th>Colega</th><th>Seguimos</th><th>Visto</th><th class="text-end">Hoje</th><th class="text-end">7 d</th></tr></thead>
+            <tbody id="b-colegas"></tbody></table></div></div></div>
+          <div class="col-12 col-xl-7"><div class="card"><div class="card-header"><h3 class="card-title">Decisões · 7 dias</h3>
+            <div class="card-actions text-secondary small">quem comentou, por quê e o quê</div></div>
+            <div class="card-body" style="max-height:70vh;overflow:auto"><div id="b-decisoes"></div></div></div></div>
           <!-- 21/11: enxame Fase 0 — fila do dono, pipeline, funil e auditores (/api/comercial); só no painel do mini -->
           <!-- 23/11 (dono: "seja mais autônomo"): o agente resolve sozinho e só mostra o que decidiu -->
           <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">O que o agente resolveu sozinho · 48 h</h3>
@@ -845,13 +855,13 @@ if (PUBLICO) for (const id of ["c-decisoes", "c-pipeline", "c-funil", "ev-linhas
 let dados = null, gDia = null, gHora = null, campo = "rede", ordem = ["quando", -1], pagina = 0;
 let POR_PAGINA = 10;
 // ---------- páginas (cada uma cabe na tela, sem rolar) ----------
-const PAGINAS = {perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
+const PAGINAS = {bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
   seguindo: ["sg-total", "sg-hoje", "sg-volta", "sg-fila", "t-seguindo", "t-seguindo-origem"],
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
   resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-whatsapp", "ex-momento", "ex-cautela", "ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
-const ROTULOS = {perfis: "Perfis", experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
+const ROTULOS = {bni: "BNI", perfis: "Perfis", experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
   const linha = document.querySelector(".row-cards");
@@ -2109,10 +2119,50 @@ function perfisIniciar() {
   perfisCarregar(); setInterval(perfisCarregar, 60000);
 }
 
+
+// 13/12: página BNI (/api/bni). Uma pergunta: estamos presentes nos posts dos colegas do grupo?
+let B_DADOS = null;
+function bKpi(rot, val, sub, cor) { return `<div class="col-6 col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">${rot}</div><div class="h1 mb-0 ${cor || ""}">${val}</div><div class="text-secondary small">${sub}</div></div></div></div>`; }
+function bColegas() {
+  const q = (document.getElementById("b-busca").value || "").toLowerCase();
+  const SEG = {seguido: '<span class="badge bg-green-lt">sim</span>', ja: '<span class="badge bg-green-lt">sim</span>', falhou: '<span class="badge bg-red-lt">falhou</span>', "": '<span class="badge bg-secondary-lt">na fila</span>'};
+  document.getElementById("b-colegas").innerHTML = B_DADOS.colegas.filter(c => !q || c.h.includes(q) || (c.seg || "").toLowerCase().includes(q)).map(c =>
+    `<tr${c.erro ? ' class="text-secondary"' : ""}><td><a href="https://www.instagram.com/${pEsc(c.h)}/" target="_blank" rel="noopener">@${pEsc(c.h)}</a><div class="text-secondary small">${pEsc(c.seg)}${c.erro ? " · " + pEsc(c.erro) : ""}</div></td>
+     <td>${SEG[c.seguindo] || pEsc(c.seguindo)}${c.segue_de_volta ? ' <span class="badge bg-blue-lt" title="segue de volta">↩</span>' : ""}</td>
+     <td class="small">${c.visto ? pQuando(c.visto) : '<span class="text-secondary">ainda não</span>'}</td>
+     <td class="text-end">${c.hoje || ""}${c.hoje_mangaba ? ` <span title="pela @mangaba_ai">🥭${c.hoje_mangaba}</span>` : ""}</td><td class="text-end">${c.semana || ""}</td></tr>`).join("");
+}
+async function bniCarregar() {
+  if (PUBLICO) return;
+  let d; try { d = await fetch("/api/bni", {cache: "no-store"}).then(x => x.json()); } catch (e) { return; }
+  if (!d.colegas) return;
+  B_DADOS = d;
+  const n = d.colegas.length, cobertos = d.colegas.filter(c => c.semana).length;
+  document.getElementById("b-kpis").innerHTML =
+    bKpi("Seguimos", `${d.seguidos}/${n}`, "colegas seguidos pelo @santos.dheiver", d.seguidos < n / 2 ? "text-warning" : "") +
+    bKpi("Vistos", `${d.vistos}/${n}`, "perfis que o agente já abriu", d.vistos < n / 2 ? "text-warning" : "") +
+    bKpi("Comentários hoje", d.comentados_hoje, `teto aprendido: ${d.teto_por_colega} por colega/dia`) +
+    bKpi("Cobertura 7 d", `${cobertos}/${n}`, "colegas que receberam comentário", cobertos ? "" : "text-warning");
+  bColegas();
+  const Q = {dheiver: "👤 Dheiver", mangaba_ai: "🥭 @mangaba_ai"};
+  const ST = {publicado: "bg-green-lt", aprovado: "bg-blue-lt", "na fila": "bg-blue-lt", falhou: "bg-red-lt"};
+  document.getElementById("b-decisoes").innerHTML = d.decisoes.map(x =>
+    `<div class="border-bottom pb-2 mb-2"><div class="small text-secondary">${new Date(x.quando * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · ${Q[x.quem] || x.quem}${x.colega ? " → @" + pEsc(x.colega) : ""} · <span class="badge ${ST[x.status] || "bg-secondary-lt"}">${pEsc(x.status)}</span> ${x.url ? `<a href="${pEsc(x.url)}" target="_blank" rel="noopener">post</a>` : ""}</div>
+     <div><b class="small">Por quê:</b> <span class="small">${pEsc(x.porque) || "—"}</span></div><div class="small">${pEsc(x.texto)}</div></div>`).join("")
+    || `<div class="text-secondary">Nenhum comentário do BNI nos últimos 7 dias. Se “Vistos” está baixo, a sessão do Instagram do @santos.dheiver na Kleos pode estar caída.</div>`;
+  document.getElementById("pg-bni-n").textContent = d.comentados_hoje || "";
+}
+function bniIniciar() {
+  if (PUBLICO) { const it = document.getElementById("pg-bni-item"); if (it) it.remove(); return; }
+  document.getElementById("b-busca").addEventListener("input", () => B_DADOS && bColegas());
+  bniCarregar(); setInterval(bniCarregar, 120000);
+}
+
 lerHash(); marcarPaginas(); ligarAbas(); montarControles(); sincronizarControles(); mostrarPagina();
 eventosIniciar();  // 20/11: aba Eventos (só no painel do mini)
 comercialIniciar();  // 21/11: aba Comercial (só no painel do mini)
 perfisIniciar();  // 13/12: aba Perfis (só no painel do mini)
+bniIniciar();  // 13/12: aba BNI (só no painel do mini)
 addEventListener("hashchange", () => { lerHash(); aplicar(); mostrarPagina(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
   document.documentElement.setAttribute("data-bs-theme", e.matches ? "dark" : "light");
