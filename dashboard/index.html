@@ -158,6 +158,8 @@
               <li class="nav-item" id="pg-comercial-item"><a class="nav-link" href="#" data-pg="comercial" role="tab">Comercial <span class="badge bg-orange-lt ms-1" id="pg-com-n"></span></a></li>
               <li class="nav-item" id="pg-perfis-item"><a class="nav-link" href="#" data-pg="perfis" role="tab">Perfis <span class="badge bg-purple-lt ms-1" id="pg-perfis-n"></span></a></li>
               <li class="nav-item" id="pg-bni-item"><a class="nav-link" href="#" data-pg="bni" role="tab">BNI <span class="badge bg-red-lt ms-1" id="pg-bni-n"></span></a></li>
+              <li class="nav-item" id="pg-cerebro-item"><a class="nav-link" href="#" data-pg="cerebro" role="tab">Cérebro <span class="badge bg-orange-lt ms-1" id="pg-cer-n"></span></a></li>
+              <li class="nav-item" id="pg-sessoes-item"><a class="nav-link" href="#" data-pg="sessoes" role="tab">Sessões <span class="badge bg-red-lt ms-1" id="pg-ses-n"></span></a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="seguidores" role="tab">Seguidores</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="seguindo" role="tab">Seguindo</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="autoria" role="tab">Autoridade</a></li>
@@ -228,6 +230,19 @@
             <div class="card-actions text-secondary small">comentários (e reposts) nos posts de cada casa</div></div>
             <div class="card-body"><div id="p-ajuda" style="overflow-x:auto"></div></div></div></div>
           <div class="col-12"><div class="row row-cards" id="p-cartoes"></div></div>
+          <!-- 13/12: página Sessões — um Chrome por conta do Instagram na Kleos (/api/sessoes_chrome); só no painel do mini -->
+          <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Chromes do Instagram na Kleos</h3>
+            <div class="card-actions text-secondary small">sessão nascida na Kleos dura; login é sempre feito por você na Tela da Kleos</div></div>
+            <div class="card-body"><div class="row row-cards" id="ss-contas"></div>
+            <div class="small text-secondary mt-3">Para entrar numa conta: no Mac, abra o túnel e a Tela da Kleos (<code>~/Downloads/kleos-tela</code>, servidor em 127.0.0.1:8765) e escolha a porta do cartão.</div></div></div></div>
+          <!-- 13/12: página Cérebro — limites aprendidos com o histórico (/api/cognitivo); só no painel do mini -->
+          <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Leitura por conta e rede · hoje</h3>
+            <div class="card-actions text-secondary small">teto aprendido todo dia: aviso da rede → metade; bateu no teto sem aviso → +15%; sobrou → mantém</div></div>
+            <div class="card-body"><div class="row row-cards" id="cb-leitura"></div></div></div></div>
+          <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Tetos de ação aprendidos</h3>
+            <div class="card-actions text-secondary small">seguir, comentar, conversar… por rede e por perfil</div></div>
+            <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-vcenter"><thead><tr><th>Ação</th><th class="text-end">Teto hoje</th><th>Últimos dias</th><th class="text-end">Barrou hoje</th><th>Por quê</th></tr></thead>
+            <tbody id="cb-acoes"></tbody></table></div></div></div>
           <!-- 13/12: página BNI — seguir os colegas e comentar cada post novo com um porquê (/api/bni); só no painel do mini -->
           <div class="col-12"><div class="row row-cards" id="b-kpis"></div></div>
           <div class="col-12 col-xl-5"><div class="card"><div class="card-header"><h3 class="card-title">Colegas</h3>
@@ -855,13 +870,13 @@ if (PUBLICO) for (const id of ["c-decisoes", "c-pipeline", "c-funil", "ev-linhas
 let dados = null, gDia = null, gHora = null, campo = "rede", ordem = ["quando", -1], pagina = 0;
 let POR_PAGINA = 10;
 // ---------- páginas (cada uma cabe na tela, sem rolar) ----------
-const PAGINAS = {bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
+const PAGINAS = {sessoes: ["ss-contas"], cerebro: ["cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
   seguindo: ["sg-total", "sg-hoje", "sg-volta", "sg-fila", "t-seguindo", "t-seguindo-origem"],
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
   resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-whatsapp", "ex-momento", "ex-cautela", "ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
-const ROTULOS = {bni: "BNI", perfis: "Perfis", experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
+const ROTULOS = {sessoes: "Sessões", cerebro: "Cérebro", bni: "BNI", perfis: "Perfis", experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
   const linha = document.querySelector(".row-cards");
@@ -2101,7 +2116,7 @@ function pCartao(c) {
 }
 async function perfisCarregar() {
   if (PUBLICO) return;
-  let d; try { d = await fetch("/api/perfis", {cache: "no-store"}).then(x => x.json()); } catch (e) { return; }
+  let d; try { d = await fetch("/api/perfis", {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(perfisCarregar, 10000); return; }
   if (!d.contas) return;
   pAjuda(d);
   document.getElementById("p-cartoes").innerHTML = d.contas.map(pCartao).join("");
@@ -2134,7 +2149,7 @@ function bColegas() {
 }
 async function bniCarregar() {
   if (PUBLICO) return;
-  let d; try { d = await fetch("/api/bni", {cache: "no-store"}).then(x => x.json()); } catch (e) { return; }
+  let d; try { d = await fetch("/api/bni", {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(bniCarregar, 10000); return; }
   if (!d.colegas) return;
   B_DADOS = d;
   const n = d.colegas.length, cobertos = d.colegas.filter(c => c.semana).length;
@@ -2158,11 +2173,101 @@ function bniIniciar() {
   bniCarregar(); setInterval(bniCarregar, 120000);
 }
 
-lerHash(); marcarPaginas(); ligarAbas(); montarControles(); sincronizarControles(); mostrarPagina();
+
+// 13/12: página Cérebro (/api/cognitivo). Uma pergunta: o agente está no limite certo, e por quê?
+const CB_CAT = {conversa: ["conversas", "bg-green"], prioritaria: ["busca", "bg-blue"], secundaria: ["medição", "bg-purple"]};
+function cbBarra(v, max, rot) { const p = max ? Math.min(100, 100 * v / max) : 0; return `<div class="d-flex justify-content-between small"><span>${rot}</span><span>${v}/${max ?? "–"}</span></div><div class="progress progress-sm mb-2"><div class="progress-bar ${p >= 100 ? "bg-red" : p > 80 ? "bg-orange" : "bg-primary"}" style="width:${p}%"></div></div>`; }
+function cbSpark(vals) { if (!vals || vals.length < 2) return '<span class="text-secondary small">1º dia</span>'; const mx = Math.max(...vals), mn = Math.min(...vals), w = 90, h = 22; const pts = vals.map((v, i) => `${i * w / (vals.length - 1)},${h - 2 - (mx === mn ? h / 2 : (v - mn) / (mx - mn) * (h - 4))}`).join(" "); return `<svg width="${w}" height="${h}"><polyline points="${pts}" fill="none" stroke="var(--tblr-primary)" stroke-width="1.5"/></svg>`; }
+function cbHoras(at, mortas) { if (!at || !at.length) return ""; const mx = Math.max(1, ...at); return `<div class="d-flex gap-0 mt-1" title="reações por hora (30 dias); cinza = hora morta, não lê">${at.map((v, h) => `<div style="flex:1;height:18px;background:${mortas.includes(h) ? "var(--tblr-border-color)" : `rgba(32,107,196,${.15 + .85 * v / mx})`}" title="${h}h: ${v}${mortas.includes(h) ? " (morta)" : ""}"></div>`).join("")}</div><div class="d-flex justify-content-between text-secondary" style="font-size:10px"><span>0h</span><span>12h</span><span>23h</span></div>`; }
+async function cerebroCarregar() {
+  if (PUBLICO) return;
+  let d; try { d = await fetch("/api/cognitivo", {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(cerebroCarregar, 10000); return; }
+  if (!d.contas) return;
+  let alertas = 0, html = "";
+  for (const [conta, redes] of Object.entries(d.contas)) for (const [rede, r] of Object.entries(redes)) {
+    if (!r.teto_dia && !r.dia) continue;
+    const barrou = Object.values(r.recusas || {}).reduce((a, b) => a + b, 0), cheio = r.teto_dia && r.dia >= r.teto_dia;
+    if (cheio || r.bloqueio_ate) alertas++;
+    const fat = conta === "santos.dheiver" ? (d.fatias[rede] || {}) : {};
+    const uso = Object.entries(r.uso || {}).map(([k, v]) => `<span class="badge bg-secondary-lt me-1">${(CB_CAT[k] || [k])[0]}: ${v}</span>`).join("");
+    const prev = r.bloqueio_ate ? "bloqueada agora" : cheio && (r.recusas || {}).dia ? "amanhã: +15% se a rede não avisar limite" : r.teto_dia && r.dia < r.teto_dia * 0.6 ? "amanhã: mantém (sobrou)" : "";
+    html += `<div class="col-12 col-md-6 col-xl-4"><div class="card card-sm"><div class="card-body">
+      <div class="d-flex justify-content-between mb-2"><b>${P_ICONE[conta] || ""} @${pEsc(conta)} · ${nome ? nome(rede) : rede}</b>
+      ${r.bloqueio_ate ? `<span class="badge bg-red-lt">pausa até ${new Date(r.bloqueio_ate * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}</span>` : cheio ? '<span class="badge bg-orange-lt">teto do dia</span>' : '<span class="badge bg-green-lt">ok</span>'}</div>
+      ${cbBarra(r.dia, r.teto_dia, "hoje")}${cbBarra(r.hora, r.teto_hora, "última hora")}
+      <div class="mb-1">${uso}${barrou ? `<span class="badge bg-orange-lt" title="leituras barradas: ${pEsc(JSON.stringify(r.recusas))}">barrou ${barrou}</span>` : ""}</div>
+      ${Object.keys(fat).length ? `<div class="progress mb-1" style="height:8px" title="divisão aprendida pelo retorno de 7 dias">${Object.entries(fat).map(([k, v]) => `<div class="progress-bar ${(CB_CAT[k] || [0, "bg-secondary"])[1]}" style="width:${100 * v}%" title="${(CB_CAT[k] || [k])[0]} ${Math.round(100 * v)}%"></div>`).join("")}</div><div class="text-secondary" style="font-size:11px">fatias: ${Object.entries(fat).map(([k, v]) => `${(CB_CAT[k] || [k])[0]} ${Math.round(100 * v)}%`).join(" · ")}</div>` : ""}
+      ${cbHoras(r.atividade_hora, r.horas_mortas || [])}
+      <div class="small text-secondary mt-1">${pEsc(r.motivo)}${prev ? ` · <b>${prev}</b>` : ""}</div>
+    </div></div></div>`;
+  }
+  document.getElementById("cb-leitura").innerHTML = html || '<div class="text-secondary">sem dados de leitura</div>';
+  document.getElementById("cb-acoes").innerHTML = d.acoes.map(a => `<tr><td>${pEsc(a.chave)}</td><td class="text-end"><b>${a.teto ?? "–"}</b></td><td>${cbSpark(a.historico)}</td><td class="text-end">${a.recusas_hoje ? `<span class="badge bg-orange-lt">${a.recusas_hoje}</span>` : ""}</td><td class="small text-secondary">${pEsc(a.motivo)}</td></tr>`).join("");
+  document.getElementById("pg-cer-n").textContent = alertas || "";
+}
+function cerebroIniciar() {
+  if (PUBLICO) { const it = document.getElementById("pg-cerebro-item"); if (it) it.remove(); return; }
+  cerebroCarregar(); setInterval(cerebroCarregar, 120000);
+}
+
+
+// 13/12: página Sessões (/api/sessoes_chrome). Uma pergunta: cada Chrome está na conta certa?
+async function sessoesCarregar() {
+  if (PUBLICO) return;
+  let d; try { d = await fetch("/api/sessoes_chrome", {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(sessoesCarregar, 10000); return; }
+  if (!d.contas) return;
+  let ruins = 0;
+  document.getElementById("ss-contas").innerHTML = d.contas.map(c => {
+    const ok = c.no_ar && c.logado && c.conta_certa; if (!ok) ruins++;
+    const st = !c.no_ar ? ["bg-red-lt", "Chrome fora do ar"] : c.outra_conta ? ["bg-red-lt", "logado em OUTRA conta"] : !c.logado ? ["bg-orange-lt", "sem login"] : ["bg-green-lt", "na conta certa"];
+    const dias = c.expira ? Math.round((c.expira - d.agora) / 86400) : null;
+    return `<div class="col-12 col-sm-6 col-xl-4"><div class="card card-sm"><div class="card-body">
+      <div class="d-flex justify-content-between mb-1"><b>${P_ICONE[c.conta] || ""}&nbsp;@${pEsc(c.conta)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
+      <div class="small text-secondary">Kleos :${c.porta} · túnel no Mac :${c.tunel || "–"}${dias !== null ? ` · sessão vale ${dias} d` : ""}</div>
+      ${ok ? "" : `<div class="small mt-1">Entre pela Tela da Kleos na porta <b>${c.tunel}</b> e faça o login em @${pEsc(c.conta)}.</div>`}
+    </div></div></div>`; }).join("");
+  document.getElementById("pg-ses-n").textContent = ruins || "";
+}
+function sessoesIniciar() {
+  if (PUBLICO) { const it = document.getElementById("pg-sessoes-item"); if (it) it.remove(); return; }
+  sessoesCarregar(); setInterval(sessoesCarregar, 300000);
+}
+// 13/12 (Fase 5): Experimentos em 3 grupos, cada um com uma linha de resumo no topo
+const EX_GRUPOS = [
+  ["Testes e efeito do agente", "o que foi testado, o que o agente muda de fato e quanto custa", ["ex-ab", "ex-controle", "ex-esforco", "ex-alcance", "ex-hist"]],
+  ["Modelos e juiz", "quem decide o que é bom: juiz, calibragem, modelo e previsão de seguidor", ["ex-juiz", "ex-calib", "ex-modelo", "ex-seguidor"]],
+  ["Ritmo e cautela", "quando e quanto publicar em cada rede sem arriscar a conta", ["ex-redes", "ex-momento", "ex-cautela", "ex-relogio", "ex-whatsapp"]],
+];
+function experimentosAgrupar() {
+  const linha = document.querySelector(".row-cards");
+  const card = id => { let el = document.getElementById(id); while (el && el.parentElement !== linha) el = el.parentElement; return el; };
+  const primeiro = EX_GRUPOS.map(g => card(g[2][0])).find(Boolean); if (!primeiro) return;
+  let ancora = primeiro;
+  for (const [tit, sub, ids] of EX_GRUPOS) {
+    const h = document.createElement("div"); h.className = "col-12"; h.dataset.pg = "experimentos";
+    h.innerHTML = `<div class="d-flex align-items-baseline gap-2 mt-2"><h2 class="mb-0">${tit}</h2><span class="text-secondary small" data-exresumo="${ids.join(",")}">${sub}</span></div>`;
+    linha.insertBefore(h, ancora);
+    let depois = h;
+    for (const id of ids) { const c = card(id); if (c) { depois.after(c); depois = c; } }
+    ancora = depois.nextSibling;
+  }
+}
+function experimentosResumo() {  // quantas linhas cada grupo tem preenchidas
+  document.querySelectorAll("[data-exresumo]").forEach(s => {
+    const n = s.dataset.exresumo.split(",").map(id => document.getElementById(id)).filter(Boolean).reduce((a, el) => a + (el.tagName === "TBODY" ? el.children.length : (el.textContent.trim() ? 1 : 0)), 0);
+    if (!s.dataset.base) s.dataset.base = s.textContent;
+    s.textContent = s.dataset.base + (n ? ` · ${n} registros` : " · ainda sem dados");
+  });
+}
+
+lerHash(); marcarPaginas(); experimentosAgrupar(); ligarAbas(); montarControles(); sincronizarControles(); mostrarPagina();
 eventosIniciar();  // 20/11: aba Eventos (só no painel do mini)
 comercialIniciar();  // 21/11: aba Comercial (só no painel do mini)
 perfisIniciar();  // 13/12: aba Perfis (só no painel do mini)
 bniIniciar();  // 13/12: aba BNI (só no painel do mini)
+cerebroIniciar();  // 13/12: aba Cérebro (só no painel do mini)
+sessoesIniciar();  // 13/12: aba Sessões (só no painel do mini)
+setInterval(experimentosResumo, 15000); setTimeout(experimentosResumo, 6000);
 addEventListener("hashchange", () => { lerHash(); aplicar(); mostrarPagina(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
   document.documentElement.setAttribute("data-bs-theme", e.matches ? "dark" : "light");
