@@ -230,6 +230,15 @@
             <div class="card-actions text-secondary small">comentários (e reposts) nos posts de cada casa</div></div>
             <div class="card-body"><div id="p-ajuda" style="overflow-x:auto"></div></div></div></div>
           <div class="col-12"><div class="row row-cards" id="p-cartoes"></div></div>
+          <!-- 13/12: Fase 4 — seguidores das casas na linha do tempo + série Raio-X (/api/autoridade_linha); só no painel do mini -->
+          <div class="col-12 col-xl-8"><div class="card"><div class="card-header"><h3 class="card-title">Seguidores das casas e o que provavelmente os trouxe</h3>
+            <div class="card-actions"><select class="form-select form-select-sm" id="al-serie" style="width:230px"></select></div></div>
+            <div class="card-body"><div id="al-grafico" style="min-height:260px"></div>
+            <div class="small text-secondary mb-2">Atribuição por proximidade: ações nossas na mesma rede entre a medição anterior e o dia do ganho. É “provável”, não prova.</div>
+            <div id="al-ganhos"></div></div></div></div>
+          <div class="col-12 col-xl-4"><div class="card"><div class="card-header"><h3 class="card-title">Série Raio-X</h3>
+            <div class="card-actions text-secondary small" id="al-rx-prox"></div></div>
+            <div class="card-body" id="al-raiox"></div></div></div>
           <!-- 13/12: página Sessões — um Chrome por conta do Instagram na Kleos (/api/sessoes_chrome); só no painel do mini -->
           <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Chromes do Instagram na Kleos</h3>
             <div class="card-actions text-secondary small">sessão nascida na Kleos dura; login é sempre feito por você na Tela da Kleos</div></div>
@@ -870,7 +879,7 @@ if (PUBLICO) for (const id of ["c-decisoes", "c-pipeline", "c-funil", "ev-linhas
 let dados = null, gDia = null, gHora = null, campo = "rede", ordem = ["quando", -1], pagina = 0;
 let POR_PAGINA = 10;
 // ---------- páginas (cada uma cabe na tela, sem rolar) ----------
-const PAGINAS = {sessoes: ["ss-contas"], cerebro: ["cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
+const PAGINAS = {sessoes: ["ss-contas"], cerebro: ["cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["al-grafico", "al-raiox", "t-metas", "t-seguidores"],
   seguindo: ["sg-total", "sg-hoje", "sg-volta", "sg-fila", "t-seguindo", "t-seguindo-origem"],
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
@@ -2260,6 +2269,45 @@ function experimentosResumo() {  // quantas linhas cada grupo tem preenchidas
   });
 }
 
+
+// 13/12 (Fase 4): linha do tempo dos seguidores das casas + série Raio-X (/api/autoridade_linha)
+let AL = null, gAL = null;
+function alDesenhar() {
+  const k = document.getElementById("al-serie").value, s = AL.series[k] || [], g = AL.ganhos[k] || [];
+  const raiox = (AL.raiox.episodios || []).map(e => new Date(e.quando * 1000).toISOString().slice(0, 10));
+  const topo = g.slice().sort((a, b) => b.ganho - a.ganho).slice(0, 3);  // rótulo só nos 3 maiores ganhos
+  const opt = {chart: {type: "line", height: 260, toolbar: {show: false}, fontFamily: "Inter, sans-serif", background: "transparent"},
+    theme: {mode: document.documentElement.getAttribute("data-bs-theme") === "dark" ? "dark" : "light"},
+    series: [{name: k, data: s.map(([d, v]) => ({x: new Date(d + "T12:00:00").getTime(), y: v}))}],
+    xaxis: {type: "datetime"}, yaxis: {labels: {formatter: v => Math.round(v).toLocaleString("pt-BR")}}, stroke: {width: 2, curve: "straight"}, markers: {size: 3},
+    annotations: {points: g.map(x => ({x: new Date(x.dia + "T12:00:00").getTime(), y: (s.find(p => p[0] === x.dia) || [0, null])[1],
+      marker: {size: 4, fillColor: "#2fb344"}, label: topo.includes(x) ? {text: "+" + x.ganho, style: {background: "#2fb344", color: "#fff"}} : {text: ""}})),
+      xaxis: raiox.map(d => ({x: new Date(d + "T12:00:00").getTime(), borderColor: "#f76707", label: {text: "Raio-X", style: {background: "#f76707", color: "#fff"}}}))}};
+  if (gAL) gAL.updateOptions(opt, true, false); else (gAL = new ApexCharts(document.getElementById("al-grafico"), opt)).render();
+  document.getElementById("al-ganhos").innerHTML = g.slice().reverse().map(x => `<div class="d-flex gap-2 small border-bottom py-1"><span class="badge bg-green-lt flex-shrink-0">+${x.ganho}</span><span class="text-secondary flex-shrink-0" style="min-width:110px">${x.desde === x.dia ? x.dia.slice(5).split("-").reverse().join("/") : `${x.desde.slice(5).split("-").reverse().join("/")} → ${x.dia.slice(5).split("-").reverse().join("/")}`}</span><span>${x.provavel.map(pEsc).join(" · ")}</span></div>`).join("") || '<div class="text-secondary small">sem ganho medido no período</div>';
+}
+async function autoridadeLinhaCarregar() {
+  if (PUBLICO) return;
+  let d; try { d = await fetch("/api/autoridade_linha", {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(autoridadeLinhaCarregar, 10000); return; }
+  if (!d.series) return;
+  AL = d;
+  const sel = document.getElementById("al-serie"), atual = sel.value;
+  const chaves = Object.keys(d.series).sort((a, b) => (a.includes("instagram") ? 0 : 1) - (b.includes("instagram") ? 0 : 1) || a.localeCompare(b));
+  sel.innerHTML = chaves.map(k => `<option value="${pEsc(k)}">${pEsc(k)}</option>`).join("");
+  sel.value = chaves.includes(atual) ? atual : (chaves.find(k => k.startsWith("linkedin")) || chaves[0]);
+  alDesenhar();
+  const r = d.raiox;
+  document.getElementById("al-rx-prox").textContent = r.proximo_dia ? "próximo: " + r.proximo_dia.slice(5).split("-").reverse().join("/") : "";
+  document.getElementById("al-raiox").innerHTML = (r.episodios.length ? r.episodios.map(e => `<div class="border-bottom pb-2 mb-2"><div class="small text-secondary">${new Date(e.quando * 1000).toLocaleDateString("pt-BR")} · ${pEsc(e.rede)} ${e.url ? `· <a href="${pEsc(e.url)}" target="_blank" rel="noopener">post</a>` : ""}</div><div class="small"><b>${pEsc(e.titulo)}</b></div><div class="small">${e.curtidas ?? "–"} curtidas · ${e.respostas ?? "–"} comentários · ${e.seguidores_48h === null ? "seguidores 48 h: aguardando" : `<b>${e.seguidores_48h >= 0 ? "+" : ""}${e.seguidores_48h}</b> seguidores em 48 h`}</div></div>`).join("")
+    : `<div class="text-secondary small mb-2">Nenhum episódio publicado ainda (a série saiu do papel em 12/12; dias: terça e quinta).</div>`)
+    + `<div class="small"><b>Na fila:</b> ${r.fila} problema(s) reais esperando virar episódio${r.proximo_tema ? `<br><b>Próximo tema:</b> ${pEsc(r.proximo_tema)}` : ""}</div>`;
+}
+function autoridadeLinhaIniciar() {
+  if (PUBLICO) { for (const id of ["al-grafico", "al-raiox"]) { const c = document.getElementById(id); if (c) c.closest(".col-12").remove(); } return; }
+  document.getElementById("al-serie").addEventListener("change", () => AL && alDesenhar());
+  autoridadeLinhaCarregar(); setInterval(autoridadeLinhaCarregar, 300000);
+}
+
 lerHash(); marcarPaginas(); experimentosAgrupar(); ligarAbas(); montarControles(); sincronizarControles(); mostrarPagina();
 eventosIniciar();  // 20/11: aba Eventos (só no painel do mini)
 comercialIniciar();  // 21/11: aba Comercial (só no painel do mini)
@@ -2267,6 +2315,7 @@ perfisIniciar();  // 13/12: aba Perfis (só no painel do mini)
 bniIniciar();  // 13/12: aba BNI (só no painel do mini)
 cerebroIniciar();  // 13/12: aba Cérebro (só no painel do mini)
 sessoesIniciar();  // 13/12: aba Sessões (só no painel do mini)
+autoridadeLinhaIniciar();  // 13/12: Fase 4 na página Seguidores (só no painel do mini)
 setInterval(experimentosResumo, 15000); setTimeout(experimentosResumo, 6000);
 addEventListener("hashchange", () => { lerHash(); aplicar(); mostrarPagina(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
