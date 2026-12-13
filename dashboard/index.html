@@ -156,6 +156,7 @@
               <li class="nav-item"><a class="nav-link" href="#" data-pg="indicadores" role="tab">Indicadores <span class="badge bg-secondary-lt ms-1" id="pg-ind-n"></span></a></li>
               <li class="nav-item" id="pg-eventos-item"><a class="nav-link" href="#" data-pg="eventos" role="tab">Eventos <span class="badge bg-green-lt ms-1" id="pg-ev-n">ao vivo</span></a></li>
               <li class="nav-item" id="pg-comercial-item"><a class="nav-link" href="#" data-pg="comercial" role="tab">Comercial <span class="badge bg-orange-lt ms-1" id="pg-com-n"></span></a></li>
+              <li class="nav-item" id="pg-perfis-item"><a class="nav-link" href="#" data-pg="perfis" role="tab">Perfis <span class="badge bg-purple-lt ms-1" id="pg-perfis-n"></span></a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="seguidores" role="tab">Seguidores</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="seguindo" role="tab">Seguindo</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="autoria" role="tab">Autoridade</a></li>
@@ -221,6 +222,11 @@
         </div>
         <div class="row row-deck row-cards">
 
+          <!-- 13/12: página Perfis — personas e @mangaba_ai levando gente às casas (/api/perfis); só no painel do mini -->
+          <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Quem está ajudando as casas · 7 dias</h3>
+            <div class="card-actions text-secondary small">comentários (e reposts) nos posts de cada casa</div></div>
+            <div class="card-body"><div id="p-ajuda" style="overflow-x:auto"></div></div></div></div>
+          <div class="col-12"><div class="row row-cards" id="p-cartoes"></div></div>
           <!-- 21/11: enxame Fase 0 — fila do dono, pipeline, funil e auditores (/api/comercial); só no painel do mini -->
           <!-- 23/11 (dono: "seja mais autônomo"): o agente resolve sozinho e só mostra o que decidiu -->
           <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">O que o agente resolveu sozinho · 48 h</h3>
@@ -839,13 +845,13 @@ if (PUBLICO) for (const id of ["c-decisoes", "c-pipeline", "c-funil", "ev-linhas
 let dados = null, gDia = null, gHora = null, campo = "rede", ordem = ["quando", -1], pagina = 0;
 let POR_PAGINA = 10;
 // ---------- páginas (cada uma cabe na tela, sem rolar) ----------
-const PAGINAS = {comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
+const PAGINAS = {perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["t-metas", "t-seguidores"],
   seguindo: ["sg-total", "sg-hoje", "sg-volta", "sg-fila", "t-seguindo", "t-seguindo-origem"],
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
   resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-whatsapp", "ex-momento", "ex-cautela", "ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
-const ROTULOS = {experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
+const ROTULOS = {perfis: "Perfis", experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
 let pg = "geral";
 function marcarPaginas() {
   const linha = document.querySelector(".row-cards");
@@ -2031,9 +2037,82 @@ async function carregar() {
   document.getElementById("atualizado").textContent = "atualizado " + t.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit"}) + " às " + t.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
 }
 
+
+// 13/12: página Perfis (/api/perfis). Uma pergunta: quem está levando gente para @santos.dheiver e @mangaba_ai?
+const P_ICONE = {sophiaempreende: "🚀", helenamenteia: "🧠", rafaeltechia: "💻", mangaba_ai: "🥭", "santos.dheiver": "👤"};
+const P_ROT = {casa: "casas", nicho: "nicho", marcacao: "marcações", bni: "BNI"};
+function pEsc(t) { return String(t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]); }
+function pQuando(t) { if (!t) return "nunca"; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`; }
+function pAjuda(d) {
+  const fontes = d.contas.filter(c => !d.casas.includes(c.conta)).map(c => c.conta);
+  const W = 720, H = Math.max(200, fontes.length * 70 + 20), xs = 190, xc = W - 170;
+  const yc = i => H / 2 + (i - 0.5) * 110, yf = i => 40 + i * ((H - 80) / Math.max(1, fontes.length - 1));
+  const max = Math.max(1, ...fontes.flatMap(f => d.casas.map(c => (d.ajuda[f] || {})[c] || 0)));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;min-width:420px" font-family="Inter,sans-serif">`;
+  fontes.forEach((f, i) => d.casas.forEach((c, j) => {
+    const n = (d.ajuda[f] || {})[c] || 0, y1 = yf(i), y2 = yc(j);
+    svg += `<path d="M${xs + 34},${y1} C${(xs + xc) / 2},${y1} ${(xs + xc) / 2},${y2} ${xc - 34},${y2}" fill="none" stroke="${n ? "var(--tblr-primary)" : "var(--tblr-border-color)"}" stroke-width="${n ? 1.5 + 7 * n / max : 1}" stroke-dasharray="${n ? "" : "4 4"}" opacity="${n ? .8 : .6}"><title>@${f} → @${c}: ${n}</title></path>`;
+    if (n) svg += `<text x="${(xs + xc) / 2}" y="${(y1 + y2) / 2 - 4}" font-size="12" text-anchor="middle" fill="var(--tblr-body-color)">${n}</text>`;
+  }));
+  const no = (x, y, conta, lado) => `<circle cx="${x}" cy="${y}" r="26" fill="var(--tblr-bg-surface-secondary)" stroke="var(--tblr-border-color)"/><text x="${x}" y="${y + 7}" font-size="22" text-anchor="middle">${P_ICONE[conta] || "•"}</text><text x="${lado < 0 ? x - 34 : x + 34}" y="${y + 4}" font-size="12" text-anchor="${lado < 0 ? "end" : "start"}" fill="var(--tblr-body-color)">@${conta}</text>`;
+  fontes.forEach((f, i) => svg += no(xs, yf(i), f, -1));
+  d.casas.forEach((c, j) => svg += no(xc, yc(j), c, 1));
+  const zeradas = fontes.filter(f => !d.casas.some(c => (d.ajuda[f] || {})[c]));
+  document.getElementById("p-ajuda").innerHTML = svg + "</svg>" + (zeradas.length ? `<div class="text-warning small mt-2">Sem ajuda às casas nesta semana: ${zeradas.map(z => "@" + z).join(", ")}</div>` : "");
+}
+function pCartao(c) {
+  const pausa = c.pausa_ate ? `<span class="badge bg-red-lt">pausada até ${new Date(c.pausa_ate * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}</span>` : `<span class="badge bg-green-lt">ativa</span>`;
+  const sem = Object.entries(c.semana).map(([k, n]) => `<span class="badge bg-secondary-lt me-1">${P_ROT[k] || k}: ${n}</span>`).join("") || `<span class="text-secondary small">sem ações na semana</span>`;
+  const fila = c.fila.map(i => `<li class="mb-1"><span class="badge bg-blue-lt me-1">${P_ROT[i.acao] || i.acao}</span><a href="${pEsc(i.url)}" target="_blank" rel="noopener">post</a> · ${pEsc(i.texto).slice(0, 140)} <a href="#" class="text-danger small ms-1" data-pacao="pular:${pEsc(i.id)}" data-pconta="${c.conta}">pular</a></li>`).join("") || `<li class="text-secondary">fila vazia</li>`;
+  const conv = c.conversas.map(v => `<li class="mb-1"><b>@${pEsc(v.quem)}</b>: ${v.trocas.map(t => `“${pEsc(t.dele).slice(0, 80)}” → ${pEsc(t.nosso).slice(0, 80)}`).join(" · ")}</li>`).join("") || `<li class="text-secondary">ninguém respondeu ainda</li>`;
+  const tags = c.hashtags.map(h => { const tot = h.acertos + h.erros || 1; return `<div class="d-flex align-items-center small mb-1"><span style="width:140px">#${pEsc(h.tag)}</span><div class="progress progress-sm flex-fill"><div class="progress-bar bg-green" style="width:${100 * h.acertos / tot}%"></div></div><span class="ms-2 text-secondary">${h.acertos}/${h.acertos + h.erros}</span></div>`; }).join("") || `<div class="text-secondary small">ainda aprendendo (precisa de 24 h de resultado)</div>`;
+  return `<div class="col-12 col-lg-6"><div class="card"><div class="card-header">
+    <h3 class="card-title">${P_ICONE[c.conta] || ""} <a href="https://www.instagram.com/${c.conta}/" target="_blank" rel="noopener">@${c.conta}</a> <span class="text-secondary small ms-1">${pEsc(c.tema)}</span></h3>
+    <div class="card-actions">${pausa}</div></div>
+    <div class="card-body">
+      <div class="row text-center mb-3">
+        <div class="col"><div class="h2 mb-0">${c.hoje}</div><div class="text-secondary small">ações hoje</div></div>
+        <div class="col"><div class="h2 mb-0">${c.recompensa}</div><div class="text-secondary small">retorno 7 d</div></div>
+        <div class="col"><div class="h2 mb-0">${c.seguidores_7d}</div><div class="text-secondary small">seguidores 7 d</div></div>
+        <div class="col"><div class="h2 mb-0 small">${pQuando(c.ultimo_publicado)}</div><div class="text-secondary small">última ação</div></div>
+      </div>
+      <div class="mb-2"><b class="small">Plano de hoje</b><div class="small">${pEsc(c.plano) || '<span class="text-secondary">ainda não planejado hoje</span>'}</div></div>
+      <div class="mb-2">${sem}</div>
+      <details class="mb-1"><summary class="small"><b>Fila</b> (${c.fila.length})</summary><ul class="small ps-3 mt-1">${fila}</ul></details>
+      <details class="mb-1"><summary class="small"><b>Conversas</b> (${c.conversas.length})</summary><ul class="small ps-3 mt-1">${conv}</ul></details>
+      <details class="mb-1"><summary class="small"><b>Hashtags que trazem resposta</b></summary><div class="mt-1">${tags}</div></details>
+      ${c.post_semana ? `<div class="small text-secondary mt-1">Post da semana: ${pEsc(c.post_semana)}</div>` : ""}
+    </div>
+    <div class="card-footer d-flex gap-2">
+      ${c.pausa_ate ? `<a href="#" class="btn btn-sm" data-pacao="retomar" data-pconta="${c.conta}">Retomar</a>` : `<a href="#" class="btn btn-sm" data-pacao="pausar" data-pconta="${c.conta}">Pausar 24 h</a>`}
+      <a href="#" class="btn btn-sm" data-pacao="replanejar" data-pconta="${c.conta}">Replanejar</a>
+      <span class="ms-auto text-secondary small align-self-center">Chrome na Kleos :${c.porta}</span>
+    </div></div></div>`;
+}
+async function perfisCarregar() {
+  if (PUBLICO) return;
+  let d; try { d = await fetch("/api/perfis", {cache: "no-store"}).then(x => x.json()); } catch (e) { return; }
+  if (!d.contas) return;
+  pAjuda(d);
+  document.getElementById("p-cartoes").innerHTML = d.contas.map(pCartao).join("");
+  const n = d.contas.reduce((a, c) => a + c.hoje, 0);
+  document.getElementById("pg-perfis-n").textContent = n || "";
+}
+function perfisIniciar() {
+  if (PUBLICO) { const it = document.getElementById("pg-perfis-item"); if (it) it.remove(); return; }
+  document.addEventListener("click", async e => {
+    const b = e.target.closest("[data-pacao]"); if (!b) return; e.preventDefault();
+    b.classList.add("disabled");
+    await fetch(`/api/perfis/${b.dataset.pconta}/${encodeURIComponent(b.dataset.pacao)}`, {method: "POST", body: "{}"}).catch(() => {});
+    perfisCarregar();
+  });
+  perfisCarregar(); setInterval(perfisCarregar, 60000);
+}
+
 lerHash(); marcarPaginas(); ligarAbas(); montarControles(); sincronizarControles(); mostrarPagina();
 eventosIniciar();  // 20/11: aba Eventos (só no painel do mini)
 comercialIniciar();  // 21/11: aba Comercial (só no painel do mini)
+perfisIniciar();  // 13/12: aba Perfis (só no painel do mini)
 addEventListener("hashchange", () => { lerHash(); aplicar(); mostrarPagina(); });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
   document.documentElement.setAttribute("data-bs-theme", e.matches ? "dark" : "light");
