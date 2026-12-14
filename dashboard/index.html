@@ -2230,12 +2230,12 @@ async function sessoesCarregar() {
   let ruins = 0;
   document.getElementById("ss-contas").innerHTML = d.contas.map(c => {
     const ok = c.no_ar && c.logado && c.conta_certa; if (!ok) ruins++;
-    const st = !c.no_ar ? ["bg-red-lt", "Chrome fora do ar"] : c.outra_conta ? ["bg-red-lt", "logado em OUTRA conta"] : !c.logado ? ["bg-orange-lt", "sem login"] : ["bg-green-lt", "na conta certa"];
+    const st = !c.no_ar ? ["bg-red-lt", "Chrome fora do ar"] : c.verificacao ? ["bg-red-lt", "verificação do Instagram"] : c.outra_conta ? ["bg-red-lt", "logado em OUTRA conta"] : !c.logado ? ["bg-orange-lt", "sem login"] : ["bg-green-lt", "na conta certa"];
     const dias = c.expira ? Math.round((c.expira - d.agora) / 86400) : null;
     return `<div class="col-12 col-sm-6 col-xl-4"><div class="card card-sm"><div class="card-body">
       <div class="d-flex justify-content-between mb-1"><b>${P_ICONE[c.conta] || ""}&nbsp;@${pEsc(c.conta)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
       <div class="small text-secondary">Kleos :${c.porta} · túnel no Mac :${c.tunel || "–"}${dias !== null ? ` · sessão vale ${dias} d` : ""}</div>
-      ${ok ? "" : `<div class="small mt-1">Entre pela Tela da Kleos na porta <b>${c.tunel}</b> e faça o login em @${pEsc(c.conta)}.</div>`}
+      ${ok ? "" : `<div class="small mt-1">${c.verificacao ? "O Instagram pediu confirmação da conta: abra a Tela da Kleos" : "Entre pela Tela da Kleos"} na porta <b>${c.tunel}</b> ${c.verificacao ? "e confirme" : "e faça o login em"} @${pEsc(c.conta)}.</div>`}
     </div></div></div>`; }).join("");
   document.getElementById("pg-ses-n").textContent = ruins || "";
 }
