@@ -2202,7 +2202,7 @@ async function cerebroCarregar() {
     const prev = r.bloqueio_ate ? "bloqueada agora" : cheio && (r.recusas || {}).dia ? "amanhã: +15% se a rede não avisar limite" : r.teto_dia && r.dia < r.teto_dia * 0.6 ? "amanhã: mantém (sobrou)" : "";
     html += `<div class="col-12 col-md-6 col-xl-4"><div class="card card-sm"><div class="card-body">
       <div class="d-flex justify-content-between mb-2"><b>${P_ICONE[conta] || ""} @${pEsc(conta)} · ${nome ? nome(rede) : rede}</b>
-      ${r.bloqueio_ate ? `<span class="badge bg-red-lt">pausa até ${new Date(r.bloqueio_ate * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}</span>` : cheio ? '<span class="badge bg-orange-lt">teto do dia</span>' : '<span class="badge bg-green-lt">ok</span>'}</div>
+      ${r.bloqueio_ate ? `<span class="badge bg-red-lt">leitura limitada até ${new Date(r.bloqueio_ate * 1000).toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"})}</span>` : cheio ? '<span class="badge bg-orange-lt">teto do dia</span>' : '<span class="badge bg-green-lt">ok</span>'}</div>
       ${cbBarra(r.dia, r.teto_dia, "hoje")}${cbBarra(r.hora, r.teto_hora, "última hora")}
       <div class="mb-1">${uso}${barrou ? `<span class="badge bg-orange-lt" title="leituras barradas: ${pEsc(JSON.stringify(r.recusas))}">barrou ${barrou}</span>` : ""}</div>
       ${Object.keys(fat).length ? `<div class="progress mb-1" style="height:8px" title="divisão aprendida pelo retorno de 7 dias">${Object.entries(fat).map(([k, v]) => `<div class="progress-bar ${(CB_CAT[k] || [0, "bg-secondary"])[1]}" style="width:${100 * v}%" title="${(CB_CAT[k] || [k])[0]} ${Math.round(100 * v)}%"></div>`).join("")}</div><div class="text-secondary" style="font-size:11px">fatias: ${Object.entries(fat).map(([k, v]) => `${(CB_CAT[k] || [k])[0]} ${Math.round(100 * v)}%`).join(" · ")}</div>` : ""}
@@ -2211,7 +2211,9 @@ async function cerebroCarregar() {
     </div></div></div>`;
   }
   document.getElementById("cb-leitura").innerHTML = html || '<div class="text-secondary">sem dados de leitura</div>';
-  document.getElementById("cb-acoes").innerHTML = d.acoes.map(a => `<tr><td>${pEsc(a.chave)}</td><td class="text-end"><b>${a.teto ?? "–"}</b></td><td>${cbSpark(a.historico)}</td><td class="text-end">${a.recusas_hoje ? `<span class="badge bg-orange-lt">${a.recusas_hoje}</span>` : ""}</td><td class="small text-secondary">${pEsc(a.motivo)}</td></tr>`).join("");
+  // 14/12: nada pausa; o que está desacelerado aparece no topo com o ritmo atual (volta sozinho pelo histórico)
+  const rit = Object.entries(d.ritmo || {}).map(([c, r]) => `<tr><td>ritmo · ${pEsc(c)}</td><td class="text-end"><b>${Math.round(100 * r.fator)}%</b></td><td><span class="badge bg-orange-lt">desacelerado</span></td><td class="text-end">${r.sinais}</td><td class="small text-secondary">${pEsc(r.motivo)} · volta sozinho</td></tr>`).join("");
+  document.getElementById("cb-acoes").innerHTML = rit + d.acoes.map(a => `<tr><td>${pEsc(a.chave)}</td><td class="text-end"><b>${a.teto ?? "–"}</b></td><td>${cbSpark(a.historico)}</td><td class="text-end">${a.recusas_hoje ? `<span class="badge bg-orange-lt">${a.recusas_hoje}</span>` : ""}</td><td class="small text-secondary">${pEsc(a.motivo)}</td></tr>`).join("");
   document.getElementById("pg-cer-n").textContent = alertas || "";
 }
 function cerebroIniciar() {
