@@ -168,6 +168,7 @@
           </div>
           <div class="col-auto d-flex align-items-center gap-2">
             <span class="badge bg-secondary-lt d-none" id="b-noar"></span>
+            <span class="badge bg-red-lt d-none" id="b-segatr"></span>
             <span class="badge bg-secondary-lt d-none" id="b-ensaio"></span>
             <span class="text-secondary small" id="atualizado"></span>
             <button class="btn btn-sm" id="exportar" title="Baixar os itens filtrados em CSV">Exportar CSV</button>
@@ -1642,6 +1643,12 @@ function saude(sd) {
     b.className = "badge " + (na.pct7 >= 95 ? "bg-green-lt" : na.pct7 >= 80 ? "bg-orange-lt" : "bg-red-lt");
     b.textContent = `no ar ${String(na.pct7).replace(".", ",")}% · 7 d`;  // nos últimos 7 dias (detalhe no title)
     b.title = "Blocos de 5 min da janela de publicação em que o agente estava rodando. Meta do nível 3: 95 %. 30 dias: " + (na.pct30 ?? "–") + " %";
+  }
+  const sa = sd.seguidores_atrasados || [], bs = document.getElementById("b-segatr");
+  if (sa.length && bs) {  // 19/12: indicador principal com dado velho fica à vista
+    bs.classList.remove("d-none");
+    bs.textContent = `seguidores sem leitura: ${sa.map(a => nome(a.rede)).join(", ")}`;
+    bs.title = "Redes sem leitura de seguidores há mais de 48 h:\n" + sa.map(a => `${nome(a.rede)}: última em ${a.ultimo.split("-").reverse().join("/")} (${a.dias} d)` + (a.erro ? ` · ${a.erro}` : "")).join("\n");
   }
   const e = sd.ensaio || {}, be = document.getElementById("b-ensaio");
   if (e.total && !PUBLICO) {  // teste interno diário: só no painel local
