@@ -2103,7 +2103,7 @@ async function carregar() {
 
 
 // 13/12: página Perfis (/api/perfis). Uma pergunta: quem está levando gente para @santos.dheiver e @mangaba_ai?
-const P_ICONE = {sophiaempreende: "🚀", helenamenteia: "🧠", rafaeltechia: "💻", mangaba_ai: "🥭", "santos.dheiver": "👤"};
+const P_ICONE = {sophiaempreende: "🚀", helenamenteia: "🧠", rafaeltechia: "💻", "teo.vetor": "⚡", "luna.ia.negocios": "🌙", "iara.mare.ia": "🌊", mangaba_ai: "🥭", "santos.dheiver": "👤"};
 const P_ROT = {casa: "casas", nicho: "nicho", marcacao: "marcações", bni: "BNI"};
 function pEsc(t) { return String(t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]); }
 function pQuando(t) { if (!t) return "nunca"; const m = Math.round((Date.now() / 1000 - t) / 60); return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`; }
