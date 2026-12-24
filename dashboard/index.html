@@ -2344,7 +2344,7 @@ async function telaQuadro() {
   if (!TELA.conta) return;
   try {
     const r = await fetch(`/api/tela/${encodeURIComponent(TELA.conta)}/quadro?${Date.now()}`, {cache: "no-store"});
-    if (r.ok) { const u = URL.createObjectURL(await r.blob()); const img = document.getElementById("tela-img"); if (TELA.url) URL.revokeObjectURL(TELA.url); TELA.url = u; img.src = u; document.getElementById("tela-st").textContent = "ao vivo"; }
+    if (r.ok) { TELA.W = +r.headers.get("X-Tela-W") || TELA.W; TELA.H = +r.headers.get("X-Tela-H") || TELA.H; const u = URL.createObjectURL(await r.blob()); const img = document.getElementById("tela-img"); if (TELA.url) URL.revokeObjectURL(TELA.url); TELA.url = u; img.src = u; document.getElementById("tela-st").textContent = "ao vivo"; }
     else document.getElementById("tela-st").textContent = "tela fechada";
   } catch (e) { document.getElementById("tela-st").textContent = "sem conexão"; }
   TELA.t = setTimeout(telaQuadro, 700);
