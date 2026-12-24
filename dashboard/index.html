@@ -276,6 +276,11 @@
             <div class="card-actions text-secondary small">login e logout aqui mesmo: "Entrar" abre a tela do Chrome daquela conta</div></div>
             <div class="card-body"><div class="row row-cards" id="ss-contas"></div>
             <div class="small text-secondary mt-3">"Entrar" abre uma aba própria no Chrome da conta, na Kleos: clique na tela e digite normalmente (a senha vai direto para o Chrome; nada fica salvo). "Sair" apaga só os cookies do Instagram daquele Chrome.</div></div></div></div>
+          <!-- 24/12: as outras redes, no Chrome do agente: status (/api/sessoes), Entrar e Sair por rede -->
+          <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Redes no Chrome do agente</h3>
+            <div class="card-actions text-secondary small">LinkedIn, X, YouTube e as demais: login e logout por rede</div></div>
+            <div class="card-body"><div class="row row-cards" id="ss-redes"></div>
+            <div class="small text-secondary mt-3">"Entrar" abre a página de login da rede no Chrome do agente, na Kleos; ao clicar em "Pronto" o login é conferido na hora. "Sair" apaga só os cookies daquela rede. O WhatsApp não entra aqui: uma segunda aba dele derruba a do agente.</div></div></div></div>
           <div class="modal" id="tela-modal" tabindex="-1" style="background:rgba(0,0,0,.6)"><div class="modal-dialog modal-xl modal-dialog-centered" style="max-width:min(1320px,96vw)"><div class="modal-content">
             <div class="modal-header gap-2 flex-wrap"><h3 class="modal-title" id="tela-titulo">Tela</h3>
               <input class="form-control form-control-sm w-auto flex-grow-1" id="tela-url" value="https://www.instagram.com/accounts/login/" aria-label="Endereço">
@@ -918,7 +923,7 @@ if (PUBLICO) for (const id of ["c-decisoes", "c-pipeline", "c-funil", "ev-linhas
 let dados = null, gDia = null, gHora = null, campo = "rede", ordem = ["quando", -1], pagina = 0;
 let POR_PAGINA = 10;
 // ---------- páginas (cada uma cabe na tela, sem rolar) ----------
-const PAGINAS = {sessoes: ["ss-contas"], cerebro: ["c-decisoes", "c-seguro", "cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["dm-caixa", "c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["al-grafico", "al-raiox", "t-metas", "t-seguidores"],
+const PAGINAS = {sessoes: ["ss-contas", "ss-redes"], cerebro: ["c-decisoes", "c-seguro", "cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["dm-caixa", "c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["al-grafico", "al-raiox", "t-metas", "t-seguidores"],
   seguindo: ["sg-total", "sg-hoje", "sg-volta", "sg-fila", "t-seguindo", "t-seguindo-origem"],
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
@@ -2304,7 +2309,30 @@ async function sessoesCarregar() {
       ${ok ? "" : `<div class="small mt-1">${c.verificacao ? "O Instagram pediu confirmação da conta: clique em Entrar e confirme" : "Clique em Entrar e faça o login em"} @${pEsc(c.conta)}.</div>`}
       ${c.no_ar ? `<div class="d-flex gap-2 mt-2"><button class="btn btn-sm ${ok ? "" : "btn-primary"}" data-tela-entrar="${pEsc(c.conta)}">Entrar</button>${c.logado ? `<button class="btn btn-sm btn-ghost-danger" data-tela-sair="${pEsc(c.conta)}">Sair</button>` : ""}</div>` : ""}
     </div></div></div>`; }).join("");
-  document.getElementById("pg-ses-n").textContent = ruins || "";
+  document.getElementById("pg-ses-n").textContent = (ruins + await redesCarregar()) || "";
+}
+// 24/12: redes do Chrome do agente (conta "rede.<nome>" na tela remota)
+const REDES_LOGIN = [["linkedin", "LinkedIn"], ["x", "X"], ["youtube", "YouTube"], ["facebook", "Facebook"], ["threads", "Threads"],
+  ["tiktok", "TikTok"], ["github", "GitHub"], ["reddit", "Reddit"], ["substack", "Substack"], ["tabnews", "TabNews"],
+  ["bluesky", "Bluesky"], ["huggingface", "Hugging Face"]];
+const REDES_SEM_SAIR = ["bluesky"];
+async function redesCarregar() {
+  let d; try { d = await fetch("/api/sessoes", {cache: "no-store"}).then(x => x.json()); } catch (e) { return 0; }
+  const det = d.detalhe || {}, ck = d.cookies || {}, cort = d.cortadas || [];
+  let ruins = 0;
+  document.getElementById("ss-redes").innerHTML = REDES_LOGIN.map(([r, nome]) => {
+    const e = (det[r] || {}).estado, falta = ((ck[r] || {}).faltando || []).length > 0, cortada = cort.includes(r);
+    const st = e === "verificacao" ? ["bg-red-lt", "pediu verificação"] : e === "fora" ? ["bg-orange-lt", "sem login"]
+      : e === "ok" ? ["bg-green-lt", "logado"] : ["bg-secondary-lt", "não conferido"];
+    const ok = e === "ok"; if ((e === "fora" || e === "verificacao") && !cortada) ruins++;
+    const q = (det[r] || {}).quando, vence = (ck[r] || {}).vence;
+    const dias = vence ? Math.round((vence - Date.now() / 1000) / 86400) : null;
+    return `<div class="col-12 col-sm-6 col-xl-3"><div class="card card-sm"><div class="card-body">
+      <div class="d-flex justify-content-between mb-1"><b>${pEsc(nome)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
+      <div class="small text-secondary">${q ? "conferido " + new Date(q * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "ainda sem checagem"}${dias !== null && ok ? ` · sessão vale ${dias} d` : ""}${cortada ? " · rede fora da rotina" : ""}${falta && !ok ? " · cookie de login ausente" : ""}</div>
+      <div class="d-flex gap-2 mt-2"><button class="btn btn-sm ${ok || cortada ? "" : "btn-primary"}" data-tela-entrar="rede.${r}" data-nome="${pEsc(nome)}">Entrar</button>${ok && !REDES_SEM_SAIR.includes(r) ? `<button class="btn btn-sm btn-ghost-danger" data-tela-sair="rede.${r}" data-nome="${pEsc(nome)}">Sair</button>` : ""}</div>
+    </div></div></div>`; }).join("");
+  return ruins;
 }
 // 24/12: login/logout pelo dashboard (tela_remota.py): quadros JPEG do Chrome da conta, cliques e teclas de volta
 const TELA = {conta: "", t: null, W: 1280, H: 800, url: ""};
@@ -2321,9 +2349,10 @@ async function telaQuadro() {
   } catch (e) { document.getElementById("tela-st").textContent = "sem conexão"; }
   TELA.t = setTimeout(telaQuadro, 700);
 }
-async function telaAbrir(conta) {
+async function telaAbrir(conta, nome) {
   TELA.conta = conta;
-  document.getElementById("tela-titulo").textContent = "@" + conta;
+  document.getElementById("tela-titulo").textContent = nome ? nome + " · Chrome do agente" : "@" + conta;
+  if (conta.startsWith("rede.")) document.getElementById("tela-url").value = "";
   document.getElementById("tela-st").textContent = "abrindo…";
   document.getElementById("tela-modal").style.display = "block";
   try { const j = await telaPost("abrir", {url: document.getElementById("tela-url").value}); TELA.W = j.largura; TELA.H = j.altura; }
@@ -2333,7 +2362,8 @@ async function telaAbrir(conta) {
 async function telaFechar() {
   clearTimeout(TELA.t); document.getElementById("tela-modal").style.display = "none";
   if (TELA.conta) { try { await telaPost("fechar"); } catch (e) {} }
-  TELA.conta = ""; sessoesCarregar();
+  const r = TELA.conta.startsWith("rede."); TELA.conta = ""; sessoesCarregar();
+  if (r) setTimeout(sessoesCarregar, 25000);  // a conferência do login roda no servidor depois do "Pronto"
 }
 function telaEventos() {
   const md = document.getElementById("tela-modal"); md.classList.remove("d-none"); delete md.dataset.pg; document.body.appendChild(md);  // fora da grade das páginas
@@ -2352,14 +2382,19 @@ function telaEventos() {
   img.addEventListener("paste", e => { e.preventDefault(); telaPost("acao", {tipo: "texto", texto: e.clipboardData.getData("text")}).catch(() => {}); });
   document.getElementById("tela-ir").onclick = () => telaPost("acao", {tipo: "ir", url: document.getElementById("tela-url").value}).catch(e => document.getElementById("tela-st").textContent = "erro: " + e.message);
   document.getElementById("tela-fechar").onclick = telaFechar;
-  document.getElementById("ss-contas").addEventListener("click", async e => {
+  const cliques = async e => {
     const en = e.target.closest("[data-tela-entrar]"), sa = e.target.closest("[data-tela-sair]");
-    if (en) telaAbrir(en.dataset.telaEntrar);
-    if (sa && confirm(`Sair do Instagram de @${sa.dataset.telaSair} neste Chrome da Kleos? O agente para de agir por essa conta até você entrar de novo.`)) {
-      TELA.conta = sa.dataset.telaSair; try { const j = await telaPost("sair"); alert(`Saiu: ${j.apagados} cookies do Instagram apagados.`); } catch (err) { alert("Não saiu: " + err.message); }
+    if (en) telaAbrir(en.dataset.telaEntrar, en.dataset.nome);
+    const nome = sa && (sa.dataset.nome || "Instagram");
+    const pergunta = sa && (sa.dataset.nome ? `Sair do ${nome} no Chrome do agente, na Kleos? O agente para de agir nessa rede até você entrar de novo.`
+      : `Sair do Instagram de @${sa.dataset.telaSair} neste Chrome da Kleos? O agente para de agir por essa conta até você entrar de novo.`);
+    if (sa && confirm(pergunta)) {
+      TELA.conta = sa.dataset.telaSair; try { const j = await telaPost("sair"); alert(`Saiu: ${j.apagados} cookies do ${nome} apagados.`); } catch (err) { alert("Não saiu: " + err.message); }
       TELA.conta = ""; sessoesCarregar();
     }
-  });
+  };
+  document.getElementById("ss-contas").addEventListener("click", cliques);
+  document.getElementById("ss-redes").addEventListener("click", cliques);
 }
 function sessoesIniciar() {
   if (PUBLICO) { const it = document.getElementById("pg-sessoes-item"); if (it) it.remove(); return; }
