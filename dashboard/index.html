@@ -141,6 +141,8 @@
   .vazio { color: var(--pm-muted); }
   ::selection { background: var(--pm-active); }
   @media (max-width: 767px) { .page-title { font-size: 1.3rem; } #paginas { width: 100%; border-radius: 14px; } }
+#paginas .fora-do-grupo { display: none !important; }
+#grupos .nav-link { font-weight: 600; }
 </style>
 </head>
 <body>
@@ -174,6 +176,13 @@
             <button class="btn btn-sm" id="exportar" title="Baixar os itens filtrados em CSV">Exportar CSV</button>
           </div>
           <div class="col-12">
+            <ul class="nav nav-tabs mb-2" id="grupos" aria-label="Seções do dashboard">
+              <li class="nav-item"><a class="nav-link" href="#" data-grupo="resumo">Resumo</a></li>
+              <li class="nav-item"><a class="nav-link" href="#" data-grupo="crescimento">Crescimento</a></li>
+              <li class="nav-item"><a class="nav-link" href="#" data-grupo="pessoas">Pessoas e contas</a></li>
+              <li class="nav-item"><a class="nav-link" href="#" data-grupo="operacao">Operação</a></li>
+              <li class="nav-item"><a class="nav-link" href="#" data-grupo="sobre">Como funciona</a></li>
+            </ul>
             <ul class="nav nav-pills gap-1" id="paginas" role="tablist" aria-label="Páginas do dashboard">
               <li class="nav-item"><a class="nav-link" href="#" data-pg="geral" role="tab">Visão geral</a></li>
               <li class="nav-item"><a class="nav-link" href="#" data-pg="indicadores" role="tab">Indicadores <span class="badge bg-secondary-lt ms-1" id="pg-ind-n"></span></a></li>
@@ -264,9 +273,16 @@
             <div class="card-body" id="al-raiox"></div></div></div>
           <!-- 13/12: página Sessões — um Chrome por conta do Instagram na Kleos (/api/sessoes_chrome); só no painel do mini -->
           <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Chromes do Instagram na Kleos</h3>
-            <div class="card-actions text-secondary small">sessão nascida na Kleos dura; login é sempre feito por você na Tela da Kleos</div></div>
+            <div class="card-actions text-secondary small">login e logout aqui mesmo: "Entrar" abre a tela do Chrome daquela conta</div></div>
             <div class="card-body"><div class="row row-cards" id="ss-contas"></div>
-            <div class="small text-secondary mt-3">Para entrar numa conta: no Mac, abra o túnel e a Tela da Kleos (<code>~/Downloads/kleos-tela</code>, servidor em 127.0.0.1:8765) e escolha a porta do cartão.</div></div></div></div>
+            <div class="small text-secondary mt-3">"Entrar" abre uma aba própria no Chrome da conta, na Kleos: clique na tela e digite normalmente (a senha vai direto para o Chrome; nada fica salvo). "Sair" apaga só os cookies do Instagram daquele Chrome.</div></div></div></div>
+          <div class="modal" id="tela-modal" tabindex="-1" style="background:rgba(0,0,0,.6)"><div class="modal-dialog modal-xl modal-dialog-centered" style="max-width:min(1320px,96vw)"><div class="modal-content">
+            <div class="modal-header gap-2 flex-wrap"><h3 class="modal-title" id="tela-titulo">Tela</h3>
+              <input class="form-control form-control-sm w-auto flex-grow-1" id="tela-url" value="https://www.instagram.com/accounts/login/" aria-label="Endereço">
+              <button class="btn btn-sm" id="tela-ir">Abrir</button><span class="small text-secondary" id="tela-st">–</span>
+              <button class="btn btn-sm btn-primary" id="tela-fechar">Pronto</button></div>
+            <div class="modal-body p-2 text-center"><img id="tela-img" tabindex="0" alt="Tela do Chrome na Kleos" style="max-width:100%;cursor:pointer;outline:2px solid #444"></div>
+          </div></div></div>
           <!-- 13/12: página Cérebro — limites aprendidos com o histórico (/api/cognitivo); só no painel do mini -->
           <div class="col-12"><div class="card"><div class="card-header"><h3 class="card-title">Leitura por conta e rede · hoje</h3>
             <div class="card-actions text-secondary small">teto aprendido todo dia: aviso da rede → metade; bateu no teto sem aviso → +15%; sobrou → mantém</div></div>
@@ -902,13 +918,19 @@ if (PUBLICO) for (const id of ["c-decisoes", "c-pipeline", "c-funil", "ev-linhas
 let dados = null, gDia = null, gHora = null, campo = "rede", ordem = ["quando", -1], pagina = 0;
 let POR_PAGINA = 10;
 // ---------- páginas (cada uma cabe na tela, sem rolar) ----------
-const PAGINAS = {sessoes: ["ss-contas"], cerebro: ["cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["al-grafico", "al-raiox", "t-metas", "t-seguidores"],
+const PAGINAS = {sessoes: ["ss-contas"], cerebro: ["c-decisoes", "c-seguro", "cb-leitura", "cb-acoes"], bni: ["b-kpis", "b-colegas", "b-decisoes"], perfis: ["p-ajuda", "p-cartoes"], comercial: ["dm-caixa", "c-fila", "c-pipeline", "c-funil"], eventos: ["ev-linhas"], indicadores: ["t-kpis"], geral: ["i-rec", "i-conv", "i-inter", "i-impr", "i-seg10", "i-marca", "k-pub", "k-eng", "k-taxa", "k-aprov", "k-seg", "k-alvo", "g-dia", "limites", "t-tendencias"], seguidores: ["al-grafico", "al-raiox", "t-metas", "t-seguidores"],
   seguindo: ["sg-total", "sg-hoje", "sg-volta", "sg-fila", "t-seguindo", "t-seguindo-origem"],
   autoria: ["au-posts", "au-achados", "au-resp", "au-news", "t-autoria", "l-achados"],
   previsao: ["t-previsao"], engajamento: ["t-placar", "t-pilares", "en-conv", "en-vpa", "en-conversa", "en-vel", "en-ent", "en-rec", "t-engaj", "en-apoio"],
   alvos: ["a-resumo", "t-alvos", "t-lista", "t-maiores"], sobre: ["s-fluxo", "s-papeis", "s-protecoes", "s-numeros", "s-tecnica"],
   resultados: ["t-operacao", "g-hora", "t-grupo"], itens: ["t-itens"], pautas: ["ideias"], experimentos: ["ex-whatsapp", "ex-momento", "ex-cautela", "ex-seguidor", "ex-juiz", "ex-alcance", "ex-esforco", "ex-controle", "ex-ab", "ex-redes", "ex-relogio", "ex-calib", "ex-modelo", "ex-hist"], enxame: ["x-resumo", "t-boletim", "x-mapa", "t-paises", "t-enxame", "t-coord", "t-eventos"]};
 const ROTULOS = {sessoes: "Sessões", cerebro: "Cérebro", bni: "BNI", perfis: "Perfis", experimentos: "Experimentos", comercial: "Comercial", eventos: "Eventos em tempo real", indicadores: "Indicadores", enxame: "Enxame de agentes", sobre: "Como funciona", geral: "Visão geral", alvos: "Qualidade dos alvos", seguidores: "Seguidores", seguindo: "Seguindo", autoria: "Autoridade", engajamento: "Engajamento", previsao: "Previsão", resultados: "Resultados", itens: "Itens", pautas: "Pautas"};
+// 24/12 (dono: "revise a organização das telas"): 21 abas numa faixa só cortavam o fim; agora 5 seções e as páginas da seção
+const GRUPOS = {resumo: ["geral", "indicadores", "resultados"],
+  crescimento: ["seguidores", "seguindo", "autoria", "engajamento", "alvos", "previsao"],
+  pessoas: ["perfis", "sessoes", "bni", "comercial"],
+  operacao: ["eventos", "cerebro", "itens", "pautas", "enxame", "experimentos"], sobre: ["sobre"]};
+const grupoDe = p => Object.keys(GRUPOS).find(g => GRUPOS[g].includes(p)) || "resumo";
 let pg = "geral";
 function marcarPaginas() {
   const linha = document.querySelector(".row-cards");
@@ -947,6 +969,15 @@ function mostrarPagina() {
   if (pg === "pautas" && document.getElementById("pg-pautas-item").classList.contains("d-none")) pg = "geral";
   document.querySelectorAll(".row-cards > [data-pg]").forEach(c => c.classList.toggle("d-none", c.dataset.pg !== pg));
   document.querySelectorAll("#paginas [data-pg]").forEach(a => { const on = a.dataset.pg === pg; a.classList.toggle("active", on); a.setAttribute("aria-selected", on); });
+  const ul = document.getElementById("paginas");
+  if (!ul.dataset.ordenado) {  // as páginas aparecem na ordem da seção (a mais usada primeiro)
+    Object.values(GRUPOS).flat().forEach(p => { const li = ul.querySelector(`[data-pg="${p}"]`)?.closest("li"); if (li) ul.appendChild(li); });
+    ul.dataset.ordenado = "1";
+  }
+  const gr = grupoDe(pg);
+  document.querySelectorAll("#grupos [data-grupo]").forEach(a => a.classList.toggle("active", a.dataset.grupo === gr));
+  document.querySelectorAll("#paginas [data-pg]").forEach(a => a.closest("li").classList.toggle("fora-do-grupo", !GRUPOS[gr].includes(a.dataset.pg)));
+  document.getElementById("paginas").classList.toggle("d-none", GRUPOS[gr].length < 2);
   document.getElementById("titulo-pagina").textContent = ROTULOS[pg];
   document.querySelector(".filtros").classList.toggle("d-none", pg === "sobre" || pg === "enxame" || pg === "previsao" || pg === "comercial");  // a explicação não depende de filtro
   document.querySelector("#paginas .active")?.scrollIntoView({inline: "center", block: "nearest"});  // a aba atual fica visível na faixa
@@ -1038,6 +1069,11 @@ function montarControles() {
   document.getElementById("paginas").addEventListener("click", e => {
     const a = e.target.closest("[data-pg]"); if (!a) return; e.preventDefault();
     pg = a.dataset.pg; gravarHash(); mostrarPagina();
+  });
+  document.getElementById("grupos").addEventListener("click", e => {
+    const a = e.target.closest("[data-grupo]"); if (!a) return; e.preventDefault();
+    const vis = p => !document.querySelector(`#paginas [data-pg="${p}"]`)?.closest("li").classList.contains("d-none");
+    pg = GRUPOS[a.dataset.grupo].find(vis) || "geral"; gravarHash(); mostrarPagina();
   });
   let tr; addEventListener("resize", () => { clearTimeout(tr); tr = setTimeout(() => { if (pg === "itens" && dados) encaixar(); }, 200); });
   const mudouTabela = () => { pagina = 0; gravarHash(); tabela(); };
@@ -2264,13 +2300,70 @@ async function sessoesCarregar() {
     const dias = c.expira ? Math.round((c.expira - d.agora) / 86400) : null;
     return `<div class="col-12 col-sm-6 col-xl-4"><div class="card card-sm"><div class="card-body">
       <div class="d-flex justify-content-between mb-1"><b>${P_ICONE[c.conta] || ""}&nbsp;@${pEsc(c.conta)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
-      <div class="small text-secondary">Kleos :${c.porta} · túnel no Mac :${c.tunel || "–"}${dias !== null ? ` · sessão vale ${dias} d` : ""}</div>
-      ${ok ? "" : `<div class="small mt-1">${c.verificacao ? "O Instagram pediu confirmação da conta: abra a Tela da Kleos" : "Entre pela Tela da Kleos"} na porta <b>${c.tunel}</b> ${c.verificacao ? "e confirme" : "e faça o login em"} @${pEsc(c.conta)}.</div>`}
+      <div class="small text-secondary">Chrome na Kleos :${c.porta}${dias !== null ? ` · sessão vale ${dias} d` : ""}</div>
+      ${ok ? "" : `<div class="small mt-1">${c.verificacao ? "O Instagram pediu confirmação da conta: clique em Entrar e confirme" : "Clique em Entrar e faça o login em"} @${pEsc(c.conta)}.</div>`}
+      ${c.no_ar ? `<div class="d-flex gap-2 mt-2"><button class="btn btn-sm ${ok ? "" : "btn-primary"}" data-tela-entrar="${pEsc(c.conta)}">Entrar</button>${c.logado ? `<button class="btn btn-sm btn-ghost-danger" data-tela-sair="${pEsc(c.conta)}">Sair</button>` : ""}</div>` : ""}
     </div></div></div>`; }).join("");
   document.getElementById("pg-ses-n").textContent = ruins || "";
 }
+// 24/12: login/logout pelo dashboard (tela_remota.py): quadros JPEG do Chrome da conta, cliques e teclas de volta
+const TELA = {conta: "", t: null, W: 1280, H: 800, url: ""};
+async function telaPost(op, corpo = {}) {
+  const r = await fetch(`/api/tela/${encodeURIComponent(TELA.conta)}/${op}`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(corpo)});
+  const j = await r.json(); if (j.erro) throw new Error(j.erro); return j;
+}
+async function telaQuadro() {
+  if (!TELA.conta) return;
+  try {
+    const r = await fetch(`/api/tela/${encodeURIComponent(TELA.conta)}/quadro?${Date.now()}`, {cache: "no-store"});
+    if (r.ok) { const u = URL.createObjectURL(await r.blob()); const img = document.getElementById("tela-img"); if (TELA.url) URL.revokeObjectURL(TELA.url); TELA.url = u; img.src = u; document.getElementById("tela-st").textContent = "ao vivo"; }
+    else document.getElementById("tela-st").textContent = "tela fechada";
+  } catch (e) { document.getElementById("tela-st").textContent = "sem conexão"; }
+  TELA.t = setTimeout(telaQuadro, 700);
+}
+async function telaAbrir(conta) {
+  TELA.conta = conta;
+  document.getElementById("tela-titulo").textContent = "@" + conta;
+  document.getElementById("tela-st").textContent = "abrindo…";
+  document.getElementById("tela-modal").style.display = "block";
+  try { const j = await telaPost("abrir", {url: document.getElementById("tela-url").value}); TELA.W = j.largura; TELA.H = j.altura; }
+  catch (e) { document.getElementById("tela-st").textContent = "erro: " + e.message; return; }
+  clearTimeout(TELA.t); telaQuadro(); document.getElementById("tela-img").focus();
+}
+async function telaFechar() {
+  clearTimeout(TELA.t); document.getElementById("tela-modal").style.display = "none";
+  if (TELA.conta) { try { await telaPost("fechar"); } catch (e) {} }
+  TELA.conta = ""; sessoesCarregar();
+}
+function telaEventos() {
+  const md = document.getElementById("tela-modal"); md.classList.remove("d-none"); delete md.dataset.pg; document.body.appendChild(md);  // fora da grade das páginas
+  const img = document.getElementById("tela-img");
+  const xy = e => { const r = img.getBoundingClientRect(); return {x: (e.clientX - r.left) * TELA.W / r.width, y: (e.clientY - r.top) * TELA.H / r.height}; };
+  img.addEventListener("mousedown", e => { e.preventDefault(); img.focus(); telaPost("acao", {tipo: "clique", ...xy(e)}).catch(() => {}); });
+  img.addEventListener("wheel", e => { e.preventDefault(); telaPost("acao", {tipo: "rolar", ...xy(e), dy: e.deltaY}).catch(() => {}); }, {passive: false});
+  const ESP = ["Enter", "Backspace", "Tab", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+  img.addEventListener("keydown", e => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "v") return;  // colar: evento paste
+    if (ESP.includes(e.key)) telaPost("acao", {tipo: "tecla", tecla: e.key}).catch(() => {});
+    else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey) telaPost("acao", {tipo: "texto", texto: e.key}).catch(() => {});
+    else return;
+    e.preventDefault();
+  });
+  img.addEventListener("paste", e => { e.preventDefault(); telaPost("acao", {tipo: "texto", texto: e.clipboardData.getData("text")}).catch(() => {}); });
+  document.getElementById("tela-ir").onclick = () => telaPost("acao", {tipo: "ir", url: document.getElementById("tela-url").value}).catch(e => document.getElementById("tela-st").textContent = "erro: " + e.message);
+  document.getElementById("tela-fechar").onclick = telaFechar;
+  document.getElementById("ss-contas").addEventListener("click", async e => {
+    const en = e.target.closest("[data-tela-entrar]"), sa = e.target.closest("[data-tela-sair]");
+    if (en) telaAbrir(en.dataset.telaEntrar);
+    if (sa && confirm(`Sair do Instagram de @${sa.dataset.telaSair} neste Chrome da Kleos? O agente para de agir por essa conta até você entrar de novo.`)) {
+      TELA.conta = sa.dataset.telaSair; try { const j = await telaPost("sair"); alert(`Saiu: ${j.apagados} cookies do Instagram apagados.`); } catch (err) { alert("Não saiu: " + err.message); }
+      TELA.conta = ""; sessoesCarregar();
+    }
+  });
+}
 function sessoesIniciar() {
   if (PUBLICO) { const it = document.getElementById("pg-sessoes-item"); if (it) it.remove(); return; }
+  telaEventos();
   sessoesCarregar(); setInterval(sessoesCarregar, 300000);
 }
 // 13/12 (Fase 5): Experimentos em 3 grupos, cada um com uma linha de resumo no topo
