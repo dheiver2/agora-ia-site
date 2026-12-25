@@ -297,6 +297,7 @@
             <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-vcenter"><thead><tr><th>Ação</th><th class="text-end">Teto hoje</th><th>Últimos dias</th><th class="text-end">Barrou hoje</th><th>Por quê</th></tr></thead>
             <tbody id="cb-acoes"></tbody></table></div></div></div>
           <!-- 13/12: página BNI — seguir os colegas e comentar cada post novo com um porquê (/api/bni); só no painel do mini -->
+          <div class="col-12"><div class="btn-group" role="group" aria-label="Grupo"><button class="btn btn-sm active" data-b-grupo="bni">BNI</button><button class="btn btn-sm" data-b-grupo="executivos">Executivos AL</button></div></div>
           <div class="col-12"><div class="row row-cards" id="b-kpis"></div></div>
           <div class="col-12 col-xl-5"><div class="card"><div class="card-header"><h3 class="card-title">Colegas</h3>
             <div class="card-actions"><input class="form-control form-control-sm" id="b-busca" placeholder="filtrar @ ou segmento" style="width:180px"></div></div>
@@ -2216,27 +2217,27 @@ function perfisIniciar() {
 
 
 // 13/12: página BNI (/api/bni). Uma pergunta: estamos presentes nos posts dos colegas do grupo?
-let B_DADOS = null;
+let B_DADOS = null, B_GRUPO = "bni";  // 24/12: a aba alterna entre o BNI e os Executivos AL (/api/executivos, mesmo formato)
 function bKpi(rot, val, sub, cor) { return `<div class="col-6 col-md-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">${rot}</div><div class="h1 mb-0 ${cor || ""}">${val}</div><div class="text-secondary small">${sub}</div></div></div></div>`; }
 function bColegas() {
   const q = (document.getElementById("b-busca").value || "").toLowerCase();
   const SEG = {seguido: '<span class="badge bg-green-lt">sim</span>', ja: '<span class="badge bg-green-lt">sim</span>', falhou: '<span class="badge bg-red-lt">falhou</span>', "": '<span class="badge bg-secondary-lt">na fila</span>'};
-  document.getElementById("b-colegas").innerHTML = B_DADOS.colegas.filter(c => !q || c.h.includes(q) || (c.seg || "").toLowerCase().includes(q)).map(c =>
-    `<tr${c.erro ? ' class="text-secondary"' : ""}><td><a href="https://www.instagram.com/${pEsc(c.h)}/" target="_blank" rel="noopener">@${pEsc(c.h)}</a><div class="text-secondary small">${pEsc(c.seg)}${c.erro ? " · " + pEsc(c.erro) : ""}</div></td>
+  document.getElementById("b-colegas").innerHTML = B_DADOS.colegas.filter(c => !q || c.h.toLowerCase().includes(q) || (c.seg || "").toLowerCase().includes(q)).map(c =>
+    `<tr${c.erro ? ' class="text-secondary"' : ""}><td><a href="${pEsc(c.link || "https://www.instagram.com/" + c.h + "/")}" target="_blank" rel="noopener">${c.nome ? pEsc(c.nome) : "@" + pEsc(c.h)}</a><div class="text-secondary small">${pEsc(c.seg)}${c.erro ? " · " + pEsc(c.erro) : ""}</div></td>
      <td>${SEG[c.seguindo] || pEsc(c.seguindo)}${c.segue_de_volta ? ' <span class="badge bg-blue-lt" title="segue de volta">↩</span>' : ""}</td>
      <td class="small">${c.visto ? pQuando(c.visto) : '<span class="text-secondary">ainda não</span>'}</td>
      <td class="text-end">${c.hoje || ""}${c.hoje_mangaba ? ` <span title="pela @mangaba_ai">🥭${c.hoje_mangaba}</span>` : ""}</td><td class="text-end">${c.semana || ""}</td></tr>`).join("");
 }
 async function bniCarregar() {
   if (PUBLICO) return;
-  let d; try { d = await fetch("/api/bni", {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(bniCarregar, 10000); return; }
+  let d; try { d = await fetch("/api/" + B_GRUPO, {cache: "no-store"}).then(x => x.json()); } catch (e) { setTimeout(bniCarregar, 10000); return; }
   if (!d.colegas) return;
   B_DADOS = d;
   const n = d.colegas.length, cobertos = d.colegas.filter(c => c.semana).length;
   document.getElementById("b-kpis").innerHTML =
-    bKpi("Seguimos", `${d.seguidos}/${n}`, "colegas seguidos pelo @santos.dheiver", d.seguidos < n / 2 ? "text-warning" : "") +
+    bKpi("Seguimos", `${d.seguidos}/${n}`, B_GRUPO === "bni" ? "colegas seguidos pelo @santos.dheiver" : "executivos seguidos (LinkedIn ou Instagram)", d.seguidos < n / 2 ? "text-warning" : "") +
     bKpi("Vistos", `${d.vistos}/${n}`, "perfis que o agente já abriu", d.vistos < n / 2 ? "text-warning" : "") +
-    bKpi("Comentários hoje", d.comentados_hoje, `teto aprendido: ${d.teto_por_colega} por colega/dia`) +
+    bKpi("Comentários hoje", d.comentados_hoje, d.teto_dia ? `teto aprendido: ${d.teto_dia}/dia, 1 por executivo` : `teto aprendido: ${d.teto_por_colega} por colega/dia`) +
     bKpi("Cobertura 7 d", `${cobertos}/${n}`, "colegas que receberam comentário", cobertos ? "" : "text-warning");
   bColegas();
   const Q = {dheiver: "👤 Dheiver", mangaba_ai: "🥭 @mangaba_ai"};
@@ -2245,11 +2246,13 @@ async function bniCarregar() {
     `<div class="border-bottom pb-2 mb-2"><div class="small text-secondary">${new Date(x.quando * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · ${Q[x.quem] || x.quem}${x.colega ? " → @" + pEsc(x.colega) : ""} · <span class="badge ${ST[x.status] || "bg-secondary-lt"}">${pEsc(x.status)}</span> ${x.url ? `<a href="${pEsc(x.url)}" target="_blank" rel="noopener">post</a>` : ""}</div>
      <div><b class="small">Por quê:</b> <span class="small">${pEsc(x.porque) || "—"}</span></div><div class="small">${pEsc(x.texto)}</div></div>`).join("")
     || `<div class="text-secondary">Nenhum comentário do BNI nos últimos 7 dias. Se “Vistos” está baixo, a sessão do Instagram do @santos.dheiver na Kleos pode estar caída.</div>`;
-  document.getElementById("pg-bni-n").textContent = d.comentados_hoje || "";
+  if (B_GRUPO === "bni") document.getElementById("pg-bni-n").textContent = d.comentados_hoje || "";
 }
 function bniIniciar() {
   if (PUBLICO) { const it = document.getElementById("pg-bni-item"); if (it) it.remove(); return; }
   document.getElementById("b-busca").addEventListener("input", () => B_DADOS && bColegas());
+  document.querySelectorAll("[data-b-grupo]").forEach(b => b.addEventListener("click", () => {
+    B_GRUPO = b.dataset.bGrupo; document.querySelectorAll("[data-b-grupo]").forEach(x => x.classList.toggle("active", x === b)); bniCarregar(); }));
   bniCarregar(); setInterval(bniCarregar, 120000);
 }
 
