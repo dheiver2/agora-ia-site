@@ -2322,14 +2322,15 @@ async function redesCarregar() {
   let ruins = 0;
   document.getElementById("ss-redes").innerHTML = REDES_LOGIN.map(([r, nome]) => {
     const e = (det[r] || {}).estado, falta = ((ck[r] || {}).faltando || []).length > 0, cortada = cort.includes(r);
-    const st = e === "verificacao" ? ["bg-red-lt", "pediu verificação"] : e === "fora" ? ["bg-orange-lt", "sem login"]
+    const api = (d.via_api || []).includes(r) && e !== "ok";  // 24/12: YouTube publica pela API; login no navegador é opcional
+    const st = api ? ["bg-azure-lt", "publica via API"] : e === "verificacao" ? ["bg-red-lt", "pediu verificação"] : e === "fora" ? ["bg-orange-lt", "sem login"]
       : e === "ok" ? ["bg-green-lt", "logado"] : ["bg-secondary-lt", "não conferido"];
-    const ok = e === "ok"; if ((e === "fora" || e === "verificacao") && !cortada) ruins++;
+    const ok = e === "ok"; if ((e === "fora" || e === "verificacao") && !cortada && !api) ruins++;
     const q = (det[r] || {}).quando, vence = (ck[r] || {}).vence;
     const dias = vence != null ? Math.round(vence) : null;  // /api/sessoes já manda em dias
     return `<div class="col-12 col-sm-6 col-xl-3"><div class="card card-sm"><div class="card-body">
       <div class="d-flex justify-content-between mb-1"><b>${pEsc(nome)}</b><span class="badge ${st[0]}">${st[1]}</span></div>
-      <div class="small text-secondary">${q ? "conferido " + new Date(q * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "ainda sem checagem"}${dias !== null && ok ? ` · sessão vale ${dias} d` : ""}${cortada ? " · rede fora da rotina" : ""}${falta && !ok ? " · cookie de login ausente" : ""}</div>
+      <div class="small text-secondary">${api ? "comenta e responde pela API do canal; entrar no navegador é opcional · " : ""}${q ? "conferido " + new Date(q * 1000).toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "ainda sem checagem"}${dias !== null && ok ? ` · sessão vale ${dias} d` : ""}${cortada ? " · rede fora da rotina" : ""}${falta && !ok ? " · cookie de login ausente" : ""}</div>
       <div class="d-flex gap-2 mt-2"><button class="btn btn-sm ${ok || cortada ? "" : "btn-primary"}" data-tela-entrar="rede.${r}" data-nome="${pEsc(nome)}">Entrar</button>${ok && !REDES_SEM_SAIR.includes(r) ? `<button class="btn btn-sm btn-ghost-danger" data-tela-sair="rede.${r}" data-nome="${pEsc(nome)}">Sair</button>` : ""}</div>
     </div></div></div>`; }).join("");
   return ruins;
