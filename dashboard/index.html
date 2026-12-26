@@ -568,6 +568,11 @@
               <div class="card-actions text-secondary small">só a comunidade; decide pelo momento do grupo</div></div>
             <div class="card-body small" id="ex-whatsapp"></div>
           </div></div>
+          <div class="col-12"><div class="card">
+            <div class="card-header"><h3 class="card-title">Participação no WhatsApp (7 dias)</h3>
+              <div class="card-actions text-secondary small">só contagens; verde dentro da meta, amarelo fora, cinza ainda coletando</div></div>
+            <div class="card-table table-responsive"><table class="table table-sm table-vcenter"><thead id="wa-part-h"></thead><tbody id="wa-part"></tbody></table></div>
+          </div></div>
           <div class="col-12 col-lg-5"><div class="card">
             <div class="card-header"><h3 class="card-title">Momento agora</h3>
               <div class="card-actions text-secondary small">item vivo passa pela madrugada e pela hora fraca</div></div>
@@ -1870,6 +1875,20 @@ function experimentosPainel(x) {  // 29/11: dados dos experimentos (o mesmo JSON
     (wa.leads ? `<div class="mt-2"><b>💼 Possíveis clientes no grupo (7 dias)</b>` + (wa.leads.length ? wa.leads.map(l =>
       `<div class="border-start border-warning border-3 ps-2 my-1"><span class="text-secondary">${hm(l.t)}</span> ${esc(l.texto)}</div>`).join("")
       : `<div class="text-secondary">nenhum ainda</div>`) + `<div class="text-secondary small">A abordagem é sua: o agente não responde nem vende.</div></div>` : "");
+  // 26/12: indicadores de participação por grupo (whatsapp_grupo.participacao)
+  const wp = wa.participacao || [], wm = wa.metas_participacao || {};
+  const WIND = [["msgs_membros_dia", "Mensagens dos membros por dia", "atividade do grupo"], ["ativos", "Pessoas que escreveram", "membros ativos"],
+    ["nossas", "Mensagens nossas", ""], ["voz", "Nossa fatia da conversa (%)", "presença sem dominar"],
+    ["respostas_recebidas", "Respostas às nossas mensagens", "citaram uma nossa"], ["taxa_resposta", "Taxa de resposta (%)", "respostas ÷ mensagens nossas"],
+    ["conversaram", "Pessoas que conversaram conosco", ""], ["mencoes", "Chamaram o Dheiver pelo nome", "sinal de autoridade"],
+    ["efeito", "Efeito pós-envio (×)", "conversa 2 h depois ÷ média"], ["seletividade", "Seletividade (%)", "respondidas ÷ avaliadas"],
+    ["conteudo", "Conteúdos enviados", "artigos e aulas"], ["entradas", "Entraram no grupo", ""], ["leads", "Possíveis clientes", ""], ["privados", "Conversas no privado", ""]];
+  const wmeta = k => { const m = wm[k]; return !m ? "" : m[1] == null ? `≥ ${m[0]}` : `${m[0]}–${m[1]}`; };
+  const wcor = s => s === "ok" ? "text-green" : s === "atencao" ? "text-yellow" : "text-secondary";
+  document.getElementById("wa-part-h").innerHTML = `<tr><th>Indicador</th><th>Meta</th>${wp.map(g => `<th class="text-end">${esc(g.grupo)}<div class="text-secondary small fw-normal">${g.coleta_dias} d de coleta</div></th>`).join("")}</tr>`;
+  document.getElementById("wa-part").innerHTML = wp.length ? WIND.map(([k, n, d]) => `<tr><td>${n}${d ? `<div class="text-secondary small">${d}</div>` : ""}</td><td class="text-secondary">${wmeta(k)}</td>` +
+    wp.map(g => { const v = (g.valores || {})[k]; return `<td class="text-end"><b class="${wcor((g.status || {})[k])}">${v == null ? "–" : v}</b></td>`; }).join("") + `</tr>`).join("")
+    : `<tr><td class="text-secondary">sem dados ainda</td></tr>`;
   const mo = x.momento || {};  // 04/12: decidir pelo momento (momento.py)
   document.getElementById("ex-momento-pe").innerHTML = mo.ligado === undefined ? "sem dados ainda" :
     `${mo.ligado ? "Ligado" : "Desligado"}: post com até ${mo.post_min} min e conversa com até ${mo.resposta_min} min saem na hora.`;
