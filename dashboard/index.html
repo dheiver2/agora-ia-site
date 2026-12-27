@@ -297,7 +297,7 @@
             <div class="table-responsive" style="max-height:60vh;overflow:auto"><table class="table table-sm table-vcenter"><thead><tr><th>Ação</th><th class="text-end">Teto hoje</th><th>Últimos dias</th><th class="text-end">Barrou hoje</th><th>Por quê</th></tr></thead>
             <tbody id="cb-acoes"></tbody></table></div></div></div>
           <!-- 13/12: página BNI — seguir os colegas e comentar cada post novo com um porquê (/api/bni); só no painel do mini -->
-          <div class="col-12"><div class="btn-group" role="group" aria-label="Grupo"><button class="btn btn-sm active" data-b-grupo="bni">BNI</button><button class="btn btn-sm" data-b-grupo="executivos">Executivos AL</button></div></div>
+          <div class="col-12"><div class="btn-group" role="group" aria-label="Grupo"><button class="btn btn-sm active" data-b-grupo="bni">BNI</button><button class="btn btn-sm" data-b-grupo="executivos">Executivos AL</button><button class="btn btn-sm" data-b-grupo="criadores">Criadores</button></div></div>
           <div class="col-12"><div class="row row-cards" id="b-kpis"></div></div>
           <div class="col-12 col-xl-5"><div class="card"><div class="card-header"><h3 class="card-title">Colegas</h3>
             <div class="card-actions"><input class="form-control form-control-sm" id="b-busca" placeholder="filtrar @ ou segmento" style="width:180px"></div></div>
@@ -2273,7 +2273,7 @@ async function bniCarregar() {
   B_DADOS = d;
   const n = d.colegas.length, cobertos = d.colegas.filter(c => c.semana).length;
   document.getElementById("b-kpis").innerHTML =
-    bKpi("Seguimos", `${d.seguidos}/${n}`, B_GRUPO === "bni" ? "colegas seguidos pelo @santos.dheiver" : "executivos seguidos (LinkedIn ou Instagram)", d.seguidos < n / 2 ? "text-warning" : "") +
+    bKpi("Seguimos", `${d.seguidos}/${n}`, B_GRUPO === "bni" ? "colegas seguidos pelo @santos.dheiver" : B_GRUPO === "criadores" ? "criadores seguidos no Instagram" : "executivos seguidos (LinkedIn ou Instagram)", d.seguidos < n / 2 ? "text-warning" : "") +
     bKpi("Vistos", `${d.vistos}/${n}`, "perfis que o agente já abriu", d.vistos < n / 2 ? "text-warning" : "") +
     bKpi("Comentários hoje", d.comentados_hoje, d.teto_dia ? `teto aprendido: ${d.teto_dia}/dia, 1 por executivo` : `teto aprendido: ${d.teto_por_colega} por colega/dia`) +
     bKpi("Cobertura 7 d", `${cobertos}/${n}`, "colegas que receberam comentário", cobertos ? "" : "text-warning");
